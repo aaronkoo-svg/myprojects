@@ -224,7 +224,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
 
         // AI 모델
         try {
-            classifier = YamnetClassifier.create(this, config.windowSamples, config.sampleRate)
+            classifier = YamnetClassifier.create(this, config)
         } catch (e: Throwable) {
             log("AI 모델을 불러오지 못했어요: $e")
             statusHolder.update { it.copy(classifierReady = false) }

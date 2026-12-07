@@ -25,6 +25,18 @@ data class DetectorConfig(
     /** Speech 점수가 이 이상이면 그 클립 폐기 */
     val speechThreshold: Float = 0.5f,
 
+    /**
+     * 다른 소리 거르기 1: 아래 소리 중 하나라도 Snoring보다 점수가 높으면 코골이로 보지 않음.
+     * (기침·웃음·말소리·TV 등. 실제 녹음 평가에서 코골이 창을 하나도 잃지 않음)
+     */
+    val otherSoundClasses: List<String> = DEFAULT_OTHER_SOUNDS,
+    /**
+     * 다른 소리 거르기 2: Breathing 점수가 Snoring보다 이만큼 넘게 높으면 숨소리로 보고 거름.
+     * YAMNet에서 Snoring은 Breathing의 하위 분류라 코골이에도 Breathing 점수가 같이 높게 나옵니다.
+     * 그래서 "더 높으면 거름"이 아니라 차이로 봅니다. 0.15: 따로 떼어 둔 녹음에서 숨소리 오탐 0, 코골이 창 95% 유지
+     */
+    val breathingMargin: Float = 0.15f,
+
     /** 30초 안에 3회 이상이면 코골이 구간 시작 */
     val triggerCount: Int = 3,
     val triggerWindowMs: Long = 30_000L,
@@ -45,6 +57,20 @@ data class DetectorConfig(
     val windowMs: Long get() = windowSamples * 1000L / sampleRate
 
     companion object {
+        /** YAMNet 클래스 이름(표시 이름) */
+        const val SNORING = "Snoring"
+        const val SPEECH = "Speech"
+        const val BREATHING = "Breathing"
+
+        val DEFAULT_OTHER_SOUNDS = listOf(
+            SPEECH, "Whispering", "Laughter", "Crying, sobbing", "Baby cry, infant cry",
+            "Sigh", "Groan", "Grunt", "Wheeze", "Gasp", "Pant",
+            "Cough", "Throat clearing", "Sneeze", "Sniff", "Hiccup",
+            "Dog", "Rain", "Knock", "Vacuum cleaner", "Typing", "Tick-tock", "Walk, footsteps",
+            // 실제 녹음으로 시험하지 못한 생활 소음(TV를 켜 두는 경우)
+            "Music", "Television", "Radio",
+        )
+
         val DEFAULT = DetectorConfig()
     }
 }

@@ -64,6 +64,10 @@ class DetectionPipeline(
         val startMs = endMs - config.windowMs
         val g = gate.evaluate(startMs, db)
         val scores = if (g.pass) classifier.classify(window) else null
+        val overThreshold = scores != null && scores.snoring >= config.snoreThreshold
+        val otherSound = scores != null && (
+            scores.other > scores.snoring || scores.breathing - scores.snoring > config.breathingMargin
+            )
         val w = WindowResult(
             startMs = startMs,
             endMs = endMs,
@@ -72,8 +76,9 @@ class DetectionPipeline(
             classified = scores != null,
             snoring = scores?.snoring ?: 0f,
             speech = scores?.speech ?: 0f,
-            isSnore = scores != null && scores.snoring >= config.snoreThreshold,
+            isSnore = overThreshold && !otherSound,
             isSpeech = scores != null && scores.speech >= config.speechThreshold,
+            filtered = overThreshold && otherSound,
         )
         return PipelineStep(w, detector.onWindow(w))
     }

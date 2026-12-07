@@ -1,10 +1,22 @@
+# 실행 위치: tools/eval (real/ 폴더에 esc50.csv, yamnet_class_map.csv, audio/)
 """60분짜리 가상의 밤: 조용한 배경 + 실제 코골이 구간 + 숨소리·기침 등 다른 소리. 30초 칸마다 정답을 남깁니다."""
 import glob, random, numpy as np, soundfile as sf, csv, sys
-from score import load16k, windows, classify
+from score import load16k, windows, it, inp, out
+import os
+NAMES=["Speech","Whispering","Laughter","Crying, sobbing","Baby cry, infant cry","Sigh","Groan","Grunt","Wheeze","Gasp","Pant","Cough","Throat clearing","Sneeze","Sniff","Hiccup","Dog","Rain","Knock","Vacuum cleaner","Typing","Tick-tock","Walk, footsteps","Music","Television","Radio"]
+cmap={r[2]:int(r[0]) for r in list(csv.reader(open("real/yamnet_class_map.csv")))[1:]}
+OTHER=[cmap[n] for n in NAMES]
+def scores4(w):
+    it.set_tensor(inp[0]['index'],w.astype(np.float32)); it.invoke()
+    o=it.get_tensor(out[0]['index']).reshape(-1,521).max(0)
+    return o[38],o[0],o[36],max(o[i] for i in OTHER)
 random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 7); np.random.seed(int(sys.argv[1]) if len(sys.argv)>1 else 7)
 SR=16000; SEG=30*SR; NSEG=120
 clips={}
-for p in glob.glob("real/audio/*/*.wav"): clips.setdefault(p.split('/')[-2],[]).append(p)
+FOLDS=set(int(x) for x in os.environ.get("FOLDS","1,2,3,4,5").split(","))
+fold={r["filename"]:int(r["fold"]) for r in csv.DictReader(open("real/esc50.csv"))}
+for p in glob.glob("real/audio/*/*.wav"):
+    if fold[p.split('/')[-1]] in FOLDS: clips.setdefault(p.split('/')[-2],[]).append(p)
 cache={}
 def get(p):
     if p not in cache: cache[p]=load16k(p)
@@ -42,8 +54,8 @@ sf.write("real/night.wav",pcm,SR,subtype="PCM_16")
 f=pcm.astype(np.float32)/32768
 with open("real/night_scores.csv","w") as fo:
     for s,w in windows(f):
-        a,b=classify(w)
-        fo.write(" ".join(str(v) for v in pcm[s:s+24])+f",{a:.5f},{b:.5f}\n")
+        a,b,c,d=scores4(w)
+        fo.write(" ".join(str(v) for v in pcm[s:s+24])+f",{a:.5f},{b:.5f},{c:.5f},{d:.5f}\n")
 with open("real/night_truth.csv","w") as fo:
     for i,l in enumerate(label): fo.write(f"{i},{l}\n")
 from collections import Counter; print(Counter(label))

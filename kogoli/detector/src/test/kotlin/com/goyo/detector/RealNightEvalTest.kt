@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  * 분류 점수는 같은 yamnet.tflite로 미리 계산한 값을 재생합니다(JVM에서는 MediaPipe를 못 돌려서).
  * 녹음 파일은 저장소에 넣지 않습니다. 폴더가 없으면 건너뜁니다.
  * 실행: GOYO_EVAL_DIR=폴더 ./gradlew :detector:test --tests '*RealNightEvalTest*'
- * 폴더: night.wav(16kHz), night_scores.csv(창 앞 24샘플,snoring,speech), night_truth.csv(칸,정답)
+ * 폴더: night.wav(16kHz), night_scores.csv(창 앞 24샘플,snoring,speech,breathing,other), night_truth.csv(칸,정답)
  */
 class RealNightEvalTest {
 
@@ -40,7 +40,7 @@ class RealNightEvalTest {
         val scores = HashMap<String, Scores>()
         File(dir, "night_scores.csv").forEachLine { line ->
             val p = line.split(",")
-            scores[p[0]] = Scores(p[1].toFloat(), p[2].toFloat())
+            scores[p[0]] = Scores(p[1].toFloat(), p[2].toFloat(), p.getOrNull(3)?.toFloat() ?: 0f, p.getOrNull(4)?.toFloat() ?: 0f)
         }
         var missing = 0
         var calls = 0
@@ -113,10 +113,13 @@ class RealNightEvalTest {
         val list = nights()
         assumeTrue(list.isNotEmpty() && System.getProperty("goyo.eval.sweep") == "1")
         val report = buildString {
-            for (count in listOf(3, 4)) for (th in listOf(0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f)) {
-                val c = DetectorConfig(snoreThreshold = th, triggerCount = count)
+            val off = DetectorConfig(otherSoundClasses = emptyList(), breathingMargin = 1f)
+            val r0 = list.map { evaluate(it, off) }.reduce(Result::plus)
+            appendLine("거르기 없음: ${describe(r0)}")
+            for (m in listOf(1f, 0.3f, 0.2f, 0.15f, 0.1f)) {
+                val c = DetectorConfig(breathingMargin = m)
                 val r = list.map { evaluate(it, c) }.reduce(Result::plus)
-                appendLine("Snoring ≥ $th, ${count}회: ${describe(r)}")
+                appendLine("다른 소리 거르기 + 숨소리 차이 ≤ $m: ${describe(r)}")
             }
         }
         println(report)

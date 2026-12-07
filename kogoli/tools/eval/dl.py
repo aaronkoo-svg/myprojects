@@ -7,7 +7,7 @@ neg=["breathing","coughing","sneezing","laughing","crying_baby","clock_tick","do
 want=[]
 for c in neg:
     r=[x for x in rows if x["category"]==c]
-    want+= r if c=="snoring" else r[:12]
+    want+= r
 def get(x):
     d=f"real/audio/{x['category']}"; os.makedirs(d,exist_ok=True); p=f"{d}/{x['filename']}"
     if not os.path.exists(p): urllib.request.urlretrieve(base+x["filename"],p)

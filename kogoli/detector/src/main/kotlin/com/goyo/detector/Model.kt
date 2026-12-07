@@ -1,7 +1,10 @@
 package com.goyo.detector
 
-/** 분류기 점수. YAMNet 521개 클래스 중 두 개만 씁니다. */
-data class Scores(val snoring: Float, val speech: Float)
+/**
+ * 분류기 점수. YAMNet 521개 클래스 중 필요한 것만 씁니다.
+ * [breathing]: Breathing 점수, [other]: 다른 소리([DetectorConfig.otherSoundClasses]) 중 가장 높은 점수
+ */
+data class Scores(val snoring: Float, val speech: Float, val breathing: Float = 0f, val other: Float = 0f)
 
 /** 0.96초 창 하나를 분류합니다. 입력은 -1..1 범위 float, 길이는 windowSamples */
 fun interface SoundClassifier {
@@ -42,6 +45,8 @@ data class WindowResult(
     val speech: Float,
     val isSnore: Boolean,
     val isSpeech: Boolean,
+    /** Snoring 점수는 넘었지만 다른 소리로 보고 거른 창 */
+    val filtered: Boolean = false,
 )
 
 sealed interface DetectorOutput {
