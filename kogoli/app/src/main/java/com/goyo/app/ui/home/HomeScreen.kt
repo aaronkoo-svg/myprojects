@@ -79,6 +79,7 @@ fun HomeScreen(
     onOpenMeasure: () -> Unit,
     onOpenReport: (Long) -> Unit,
     onChangeSetup: () -> Unit,
+    onSoundCheck: () -> Unit = {},
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val type = LocalGoyoType.current
@@ -155,6 +156,7 @@ fun HomeScreen(
                         else -> "${s.times.bed}이 되면 코골이만 골라 기록해요"
                     }
                     Hint(hint, if (charging) null else "충전기에 연결해 머리맡에 두세요")
+                    SoundCheckLink(onSoundCheck)
                 }
             }
             Spacer(Modifier.height(28.dp))
@@ -194,6 +196,26 @@ private fun Hint(accent: String, sub: String?) {
     if (sub != null) {
         Spacer(Modifier.height(4.dp))
         Text(sub, style = type.caption.copy(fontWeight = FontWeight.Normal), color = GoyoColor.Text2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** 소리 확인으로 가는 작은 링크(주 버튼은 화면당 하나) */
+@Composable
+private fun SoundCheckLink(onClick: () -> Unit) {
+    val type = LocalGoyoType.current
+    Spacer(Modifier.height(6.dp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("코골이가 잘 들리는지 확인하기", style = type.bodySmall.copy(fontWeight = FontWeight.Bold), color = GoyoColor.Accent)
+        Spacer(Modifier.width(6.dp))
+        Icon(GoyoIcon.ARROW_RIGHT, GoyoColor.Accent, size = 16.dp)
     }
 }
 

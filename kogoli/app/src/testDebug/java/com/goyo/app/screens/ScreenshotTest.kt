@@ -227,6 +227,19 @@ class ScreenshotTest {
         shoot("99-debug-detection") { com.goyo.app.debug.NightDebugScreen() }
     }
 
+    @Test fun soundCheck() {
+        val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
+        shoot("08-sound-check") {
+            com.goyo.app.ui.soundcheck.SoundCheckContent(
+                state = com.goyo.app.audio.LiveState(
+                    running = true, ready = true, verdict = com.goyo.app.audio.Verdict.SNORE, snoreScore = 0.86f,
+                    levels = levels, heard = 4, wouldRecord = true, backgroundDb = -63f,
+                ),
+                measuringNow = false, hasMic = true, onAllowMic = {}, onBack = {},
+            )
+        }
+    }
+
     @Composable
     private fun ReportFor(id: Long) {
         val nav = rememberNavController()

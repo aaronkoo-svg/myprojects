@@ -60,6 +60,7 @@ import com.goyo.app.ui.onboarding.SplashScreen
 import com.goyo.app.ui.player.PlayerState
 import com.goyo.app.ui.report.ReportScreen
 import com.goyo.app.ui.settings.SettingsScreen
+import com.goyo.app.ui.soundcheck.SoundCheckScreen
 import com.goyo.app.ui.theme.GoyoColor
 import com.goyo.app.ui.theme.LocalGoyoType
 import kotlinx.coroutines.delay
@@ -83,6 +84,7 @@ object Routes {
     const val MEASURE = "measure"
     const val REPORT = "report/{id}"
     const val DEBUG = "debug"
+    const val SOUND_CHECK = "soundcheck"
     fun report(id: Long) = "report/$id"
 }
 
@@ -195,6 +197,7 @@ fun GoyoRoot(
                     onOpenMeasure = { nav.navigateSingle(Routes.MEASURE) },
                     onOpenReport = { nav.navigateSingle(Routes.report(it)) },
                     onChangeSetup = { nav.navigateSingle(Routes.SETUP) },
+                    onSoundCheck = { nav.navigateSingle(Routes.SOUND_CHECK) },
                 )
             }
             composable(Routes.HISTORY) { HistoryScreen(onOpenReport = { nav.navigateSingle(Routes.report(it)) }) }
@@ -213,6 +216,7 @@ fun GoyoRoot(
                 ReportScreen(onBack = { if (!nav.popBackStack()) nav.navigateTab(Routes.TONIGHT) })
             }
             composable(Routes.DEBUG) { NightDebugScreen() }
+            composable(Routes.SOUND_CHECK) { SoundCheckScreen(onBack = { nav.popBackStack() }) }
         }
     }
 }
