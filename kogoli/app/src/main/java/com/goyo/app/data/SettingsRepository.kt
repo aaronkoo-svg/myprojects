@@ -34,6 +34,8 @@ data class Settings(
     val lastAdShownAt: Long = 0,
     /** 앱을 켠 횟수(첫 실행에는 광고 안 보여줌) */
     val launchCount: Int = 0,
+    /** 취침 알림을 이미 보낸 밤의 취침 시각(epoch ms). 한 밤에 한 번만 보내려고 */
+    val lastBedtimeReminder: Long = 0,
 )
 
 @Singleton
@@ -51,6 +53,7 @@ class SettingsRepository @Inject constructor(
         val adsRemoved = booleanPreferencesKey("ads_removed")
         val lastAd = longPreferencesKey("last_ad_shown_at")
         val launches = intPreferencesKey("launch_count")
+        val lastReminder = longPreferencesKey("last_bedtime_reminder")
     }
 
     val settings: Flow<Settings> = store.data.map { p ->
@@ -68,6 +71,7 @@ class SettingsRepository @Inject constructor(
             adsRemoved = p[K.adsRemoved] ?: false,
             lastAdShownAt = p[K.lastAd] ?: 0,
             launchCount = p[K.launches] ?: 0,
+            lastBedtimeReminder = p[K.lastReminder] ?: 0,
         )
     }
 
@@ -84,6 +88,7 @@ class SettingsRepository @Inject constructor(
     suspend fun addCustomTag(tag: String) = store.edit { it[K.customTags] = (it[K.customTags] ?: emptySet()) + tag }
     suspend fun setAdsRemoved(removed: Boolean) = store.edit { it[K.adsRemoved] = removed }
     suspend fun setLastAdShownAt(at: Long) = store.edit { it[K.lastAd] = at }
+    suspend fun setLastBedtimeReminder(bedAt: Long) = store.edit { it[K.lastReminder] = bedAt }
     suspend fun incrementLaunchCount() = store.edit { it[K.launches] = (it[K.launches] ?: 0) + 1 }
 
     private fun toMinutes(t: LocalTime) = t.hour * 60 + t.minute

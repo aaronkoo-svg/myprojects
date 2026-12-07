@@ -13,30 +13,56 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
-import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import javax.inject.Inject
 
 /**
- * 취침 알림 예약. AlarmManager.setWindow(10분 창)를 쓰고 정확한 알람 권한은 쓰지 않습니다.
- * 창은 취침 시각 10분 전부터 취침 시각까지입니다.
+ * 취침 알림 예약. 취침 10분 전에 울리도록 AlarmManager.setAndAllowWhileIdle을 씁니다.
+ * - 정확한 알람 권한은 쓰지 않습니다(몇 분 늦을 수 있음).
+ * - setWindow와 달리 폰이 깊은 절전(Doze)이어도 울립니다.
+ * - 한 밤에 알림은 한 번: 보낸 취침 시각을 저장해 두고 다시 예약할 때 건너뜁니다.
+ * - 30분 넘게 늦게 울리면(깊은 절전 등) 알림을 보내지 않습니다. 새벽에 깨우지 않게.
  */
 object BedtimeScheduler {
-    const val WINDOW_MS = 10 * 60_000L
+    const val LEAD_MS = 10 * 60_000L
+    const val MAX_LATE_MS = 30 * 60_000L
     private const val ACTION_BEDTIME = "com.goyo.app.action.BEDTIME"
 
-    /** 다음 취침 시각(반복 요일 안에서). 없으면 null. 순수 계산이라 단위 테스트합니다. */
+    data class Reminder(val bedAt: ZonedDateTime, val triggerAtMs: Long)
+
+    /** 다음 취침 시각(반복 요일 안에서, [now] 이후). 없으면 null */
     fun nextBedtime(now: ZonedDateTime, bed: LocalTime, days: Set<DayOfWeek>): ZonedDateTime? {
         if (days.isEmpty()) return null
         for (i in 0..7) {
             val date = now.toLocalDate().plusDays(i.toLong())
             if (date.dayOfWeek !in days) continue
             val at = date.atTime(bed).atZone(now.zone)
-            // 창이 아직 남아 있으면 이번 회차
             if (at.isAfter(now)) return at
         }
         return null
+    }
+
+    /** 다음에 보낼 알림. 이미 알림을 보낸 취침 시각([notifiedBedAtMs])은 건너뜁니다. */
+    fun nextReminder(now: ZonedDateTime, bed: LocalTime, days: Set<DayOfWeek>, notifiedBedAtMs: Long): Reminder? {
+        var ref = now
+        repeat(8) {
+            val next = nextBedtime(ref, bed, days) ?: return null
+            val bedMs = next.toInstant().toEpochMilli()
+            if (bedMs != notifiedBedAtMs) {
+                return Reminder(next, maxOf(now.toInstant().toEpochMilli(), bedMs - LEAD_MS))
+            }
+            ref = next
+        }
+        return null
+    }
+
+    /** 알람이 울렸을 때 어느 밤의 알림인지. 30분 넘게 늦었거나 엉뚱한 때면 null */
+    fun targetOfFire(now: ZonedDateTime, bed: LocalTime, days: Set<DayOfWeek>): ZonedDateTime? {
+        val target = nextBedtime(now.minusNanos(MAX_LATE_MS * 1_000_000), bed, days) ?: return null
+        val t = target.toInstant().toEpochMilli()
+        val n = now.toInstant().toEpochMilli()
+        return target.takeIf { n >= t - LEAD_MS - 60_000 && n <= t + MAX_LATE_MS }
     }
 
     fun schedule(context: Context, settings: Settings, now: ZonedDateTime = ZonedDateTime.now()) {
@@ -44,9 +70,8 @@ object BedtimeScheduler {
         val pi = pending(context)
         am.cancel(pi)
         if (!settings.onboardingDone) return
-        val next = nextBedtime(now, settings.times.bed, settings.repeatDays) ?: return
-        val windowStart = maxOf(now.toInstant().toEpochMilli(), next.toInstant().toEpochMilli() - WINDOW_MS)
-        am.setWindow(AlarmManager.RTC_WAKEUP, windowStart, WINDOW_MS, pi)
+        val r = nextReminder(now, settings.times.bed, settings.repeatDays, settings.lastBedtimeReminder) ?: return
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.triggerAtMs, pi)
     }
 
     private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -55,11 +80,9 @@ object BedtimeScheduler {
         Intent(context, BedtimeReceiver::class.java).setAction(ACTION_BEDTIME),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
-
-    fun describe(at: Long): String = Instant.ofEpochMilli(at).toString()
 }
 
-/** 취침 알림. 이미 대기 중이면 알림 없이 서비스가 알아서 측정을 시작합니다. */
+/** 취침 알림. 이미 측정이 켜져 있으면 알림 없이 서비스가 알아서 측정을 시작합니다. */
 @AndroidEntryPoint
 class BedtimeReceiver : BroadcastReceiver() {
     @Inject lateinit var settings: SettingsRepository
@@ -69,9 +92,15 @@ class BedtimeReceiver : BroadcastReceiver() {
         val result = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             try {
-                if (!status.status.value.phase.isRunning) NightNotifications.postBedtime(context)
-                // 다음 회차: 1분 뒤 기준으로 계산해 이번 회차를 건너뜀
-                BedtimeScheduler.schedule(context, settings.current(), ZonedDateTime.now().plusMinutes(1))
+                val s = settings.current()
+                val now = ZonedDateTime.now()
+                val target = BedtimeScheduler.targetOfFire(now, s.times.bed, s.repeatDays)
+                if (target != null) {
+                    settings.setLastBedtimeReminder(target.toInstant().toEpochMilli())
+                    if (!status.status.value.phase.isRunning) NightNotifications.postBedtime(context)
+                }
+                // 다음 회차(이번 밤은 위에서 저장해 건너뜀)
+                BedtimeScheduler.schedule(context, settings.current(), now)
             } finally {
                 result.finish()
             }
