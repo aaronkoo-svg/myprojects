@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>온보딩 - 시간과 방식</title>
+<style>
+@font-face{font-family:'Pretendard';src:url(../../assets/fonts/web/PretendardVariable.woff2) format('woff2');font-weight:45 920;font-display:swap}
+body{margin:0;font-family:'Pretendard',sans-serif;word-break:keep-all}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;border:0;cursor:pointer;background:none;color:inherit}
+</style>
+</head>
+<body>
+<div style="width:390px;height:844px;box-sizing:border-box;position:relative;overflow:hidden;background:#000;color:#EDEDED;display:flex;flex-direction:column">
+<section style="padding:56px 20px 0 32px;flex:1;display:flex;flex-direction:column;gap:24px">
+  <div aria-label="3단계 중 3단계" style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px"><span style="height:4px;border-radius:2px;background:#C4B0FF"></span><span style="height:4px;border-radius:2px;background:#C4B0FF"></span><span style="height:4px;border-radius:2px;background:#C4B0FF"></span></div>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1 style="margin:0;font-family:'Pretendard',sans-serif;font-size:40px;line-height:46px;font-weight:900;letter-spacing:-0.02em">언제 측정할까요?</h1>
+    <p style="margin:0;font-size:14px;line-height:21px;color:#8C8C8C">평소 잠드는 시간과 일어나는 시간을 알려주세요. 나중에 바꿀 수 있어요.</p>
+  </header>
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px"><button aria-label="취침 시간 바꾸기" style="text-align:left;border-radius:14px;padding:16px;background:#C4B0FF;color:#000;display:flex;flex-direction:column;gap:4px"><span style="display:flex;justify-content:space-between;width:100%;font-size:12px;font-weight:800">취침<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><span style="font-family:'Pretendard',sans-serif;font-size:42px;line-height:46px;font-weight:800;letter-spacing:-0.02em">23:30</span></button><button aria-label="기상 시간 바꾸기" style="text-align:left;border-radius:14px;padding:16px;background:#C4B0FF;color:#000;display:flex;flex-direction:column;gap:4px"><span style="display:flex;justify-content:space-between;width:100%;font-size:12px;font-weight:800">기상<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span><span style="font-family:'Pretendard',sans-serif;font-size:42px;line-height:46px;font-weight:800;letter-spacing:-0.02em">07:00</span></button></div>
+  <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+    <legend style="padding:0;margin-bottom:10px;font-size:17px;font-weight:800">측정 방식</legend>
+    <label style="display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:14px;border:2px solid #C4B0FF"><input type="radio" name="mode" checked style="position:absolute;opacity:0;width:1px;height:1px"><span style="width:20px;height:20px;border-radius:50%;border:2px solid #C4B0FF;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px"><span style="width:10px;height:10px;border-radius:50%;background:#C4B0FF"></span></span><span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:16px;font-weight:800">정한 시간부터</span><span style="font-size:13px;line-height:19px;color:#8C8C8C">취침 시간부터 기상 시간까지 측정해요. 아직 깨어 있어도 코골이만 기록해요.</span></span></label>
+    <label style="display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:14px;border:1.5px solid #2A2A2A"><input type="radio" name="mode"  style="position:absolute;opacity:0;width:1px;height:1px"><span style="width:20px;height:20px;border-radius:50%;border:2px solid #8C8C8C;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:1px"></span><span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:16px;font-weight:800">코골이가 들리면</span><span style="font-size:13px;line-height:19px;color:#8C8C8C">대기하다가 코골이가 들리는 순간부터 기록해요.</span></span></label>
+  </fieldset>
+  <div style="margin-top:auto;position:relative"><a href="02-home.html" style="height:60px;border-radius:16px;background:#C4B0FF;color:#000;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px">완료<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4" aria-hidden="true" style="margin-left:auto;position:absolute;right:20px;display:none"><path d="M9 6l6 6-6 6"></path></svg></a></div>
+</section>
+</div>
+</body>
+</html>
