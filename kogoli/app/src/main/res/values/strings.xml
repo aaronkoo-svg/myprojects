@@ -2,4 +2,20 @@
 <resources>
     <string name="app_name">고요</string>
     <string name="splash_tagline">조용한 밤을 기록해요</string>
+
+    <string name="channel_status">측정 상태</string>
+    <string name="channel_result">측정 결과</string>
+
+    <!-- 시안 04-notifications -->
+    <string name="notif_standby_title">코골이 측정 대기 중</string>
+    <string name="notif_standby_text">%1$s부터 시작</string>
+    <string name="notif_measuring_title">코골이 측정 중</string>
+    <string name="notif_measuring_text">%1$s 경과 · %2$d번</string>
+    <string name="notif_action_stop">멈추기</string>
+
+    <!-- 1단계 임시 문구. 아침 알림("어젯밤 72점")은 4단계에서 -->
+    <string name="notif_finished_title">측정을 마쳤어요</string>
+    <string name="notif_finished_text">%1$s 측정 · 끊김 %2$d번</string>
+    <string name="notif_stopped_title">측정을 멈췄어요</string>
+    <string name="notif_stopped_text">앱을 열어 다시 켤 수 있어요</string>
 </resources>
