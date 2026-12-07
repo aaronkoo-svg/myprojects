@@ -106,6 +106,34 @@ fun PillButton(
     }
 }
 
+/** 보조 버튼: 라벤더 테두리 + 라벤더 글자. 주 버튼과 같이 쓸 때 */
+@Composable
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leadingIcon: GoyoIcon? = null,
+    height: Dp = 52.dp,
+) {
+    val type = LocalGoyoType.current
+    Row(
+        modifier = modifier
+            .heightIn(min = height)
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.5.dp, GoyoColor.Accent, RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leadingIcon != null) {
+            Icon(leadingIcon, GoyoColor.Accent, size = 18.dp)
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = type.section.copy(fontSize = type.section.fontSize * 0.94f), color = GoyoColor.Accent, maxLines = 1)
+    }
+}
+
 /** 작은 알약 버튼(홈의 바꾸기): 보이는 크기는 작게, 터치 영역은 48dp */
 @Composable
 fun SmallPill(text: String, onClick: () -> Unit, color: Color = GoyoColor.Black, modifier: Modifier = Modifier) {

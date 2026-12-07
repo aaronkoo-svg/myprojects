@@ -227,6 +227,16 @@ class ScreenshotTest {
         shoot("99-debug-detection") { com.goyo.app.debug.NightDebugScreen() }
     }
 
+    private fun homeVariant(name: String, p: com.goyo.app.ui.home.TestPlacement) {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        shoot(name, waitForText = "이번 주") { HomeScreen({}, {}, {}, testPlacement = p) }
+    }
+
+    @Test fun homeTestHeader() = homeVariant("home-test-A-header", com.goyo.app.ui.home.TestPlacement.HEADER)
+    @Test fun homeTestAbove() = homeVariant("home-test-B-above", com.goyo.app.ui.home.TestPlacement.ABOVE)
+    @Test fun homeTestBeside() = homeVariant("home-test-C-beside", com.goyo.app.ui.home.TestPlacement.BESIDE)
+
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {

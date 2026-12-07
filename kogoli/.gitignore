@@ -16,3 +16,6 @@
 # 평가용 소리(비상업 라이선스, 저장소에 넣지 않음)
 /tools/eval/real/
 /tools/eval/venv/
+
+# 디자인 비교용 미리보기 이미지
+/home-test-options.png
