@@ -19,3 +19,11 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+tasks.test {
+    // 실제 녹음 평가(RealNightEvalTest): GOYO_EVAL_DIR가 없으면 건너뜀
+    systemProperty("goyo.eval.dir", System.getenv("GOYO_EVAL_DIR") ?: "")
+    systemProperty("goyo.eval.sweep", System.getenv("GOYO_EVAL_SWEEP") ?: "")
+    maxHeapSize = "2g"
+    testLogging { showStandardStreams = true }
+}

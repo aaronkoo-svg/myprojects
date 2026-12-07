@@ -12,3 +12,7 @@
 
 # 빌드 결과물
 *.apk
+
+# 평가용 소리(비상업 라이선스, 저장소에 넣지 않음)
+/tools/eval/real/
+/tools/eval/venv/
