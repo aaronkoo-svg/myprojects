@@ -7,7 +7,7 @@
 
 ## 안드로이드 폰에 설치하기 (APK, 컴퓨터 필요 없음)
 
-코드가 GitHub에 올라가면 GitHub가 자동으로 설치 파일을 만들어요 (10~20분).
+지금은 자동 빌드 설정이 꺼져 있어요(2026-11-17 삭제). 이미 만든 빌드는 아래 방법으로 설치할 수 있어요.
 
 1. 폰 브라우저로 https://github.com/aaronkoo-svg/myprojects/releases 열기
 2. 맨 위 **GoalMorning 테스트 빌드 N** 에서 `GoalMorning-N.apk` 누르기
@@ -35,7 +35,7 @@ git clone https://github.com/aaronkoo-svg/myprojects.git
 ```
 
 ```bash
-cd myprojects/GoalMorning
+cd myprojects/goalmorning
 ```
 
 ```bash

@@ -1,4 +1,4 @@
-// 디자인 토큰. 기준: GoalMorning/DESIGN.md (애플 디자인 언어를 앱에 맞게 옮김)
+// 디자인 토큰. 기준: goalmorning/DESIGN.md (애플 디자인 언어를 앱에 맞게 옮김)
 // 원칙: 강조색은 Action Blue 하나, 그림자 없음, 면 색 차이로 구분, 버튼은 알약형.
 
 export const Colors = {
