@@ -79,6 +79,8 @@ class DetectionPipeline(
             isSnore = overThreshold && !otherSound,
             isSpeech = scores != null && scores.speech >= config.speechThreshold,
             filtered = overThreshold && otherSound,
+            breathing = scores?.breathing ?: 0f,
+            other = scores?.other ?: 0f,
         )
         return PipelineStep(w, detector.onWindow(w))
     }

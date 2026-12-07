@@ -105,6 +105,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     private var retentionDays = 7
     private var lowStorageLogged = false
     private val levels = ArrayDeque<LevelBar>()
+    private val debugWindows = ArrayDeque<WindowInfo>()
     private val gaps = GapTracker()
     private var openGapId: Long? = null
     private var lastClosedGap: Pair<Long, Long>? = null // id, endAt
@@ -345,7 +346,23 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         // 레벨 막대: -70dBFS → 0, -20dBFS → 1
         levels.addLast(LevelBar(((w.db + 70f) / 50f).coerceIn(0f, 1f), w.isSnore))
         while (levels.size > NightConfig.LEVEL_BARS) levels.removeFirst()
-        statusHolder.update { it.copy(backgroundDb = bg ?: it.backgroundDb, levels = levels.toList()) }
+        debugWindows.addLast(
+            WindowInfo(w.startMs, w.db, w.classified, w.snoring, w.breathing, w.other, w.speech, w.isSnore, w.filtered, w.isSpeech),
+        )
+        while (debugWindows.size > DEBUG_WINDOWS) debugWindows.removeFirst()
+        statusHolder.update {
+            it.copy(
+                backgroundDb = bg ?: it.backgroundDb,
+                levels = levels.toList(),
+                debug = it.debug.copy(
+                    windows = debugWindows.toList(),
+                    total = it.debug.total + 1,
+                    classified = it.debug.classified + if (w.classified) 1 else 0,
+                    filtered = it.debug.filtered + if (w.filtered) 1 else 0,
+                    inSection = pipeline?.detector?.inSection == true,
+                ),
+            )
+        }
         handleOutputs(step.outputs)
     }
 
@@ -353,8 +370,10 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         for (o in outputs) {
             val phase = statusHolder.status.value.phase
             when (o) {
-                is DetectorOutput.CandidateFinished ->
+                is DetectorOutput.CandidateFinished -> {
                     if (phase.isMeasuring || (mode == MeasureMode.ON_SNORE && phase == MeasurePhase.STANDBY)) clips.onCandidate(o.event)
+                    noteDebug(o.event, confirmed = false)
+                }
                 is DetectorOutput.SectionStarted -> {
                     if (mode == MeasureMode.ON_SNORE && phase == MeasurePhase.STANDBY) {
                         dao.markMeasuring(sessionId, o.atMs)
@@ -367,27 +386,48 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                         notifyOngoing(System.currentTimeMillis())
                     }
                 }
-                is DetectorOutput.SnoreConfirmed -> if (statusHolder.status.value.phase.isMeasuring) {
-                    val e = o.event
-                    val id = dao.insertEvent(
-                        SnoreEventEntity(
-                            sessionId = sessionId,
-                            startAt = e.startMs,
-                            endAt = e.endMs,
-                            intensity = e.intensity,
-                            peakDb = e.peakDb,
-                            backgroundDb = e.backgroundDb,
-                        ),
-                    )
-                    snoreCount++
-                    statusHolder.update { it.copy(snoreCount = snoreCount) }
-                    clips.onConfirmed(e, id)
+                is DetectorOutput.SnoreConfirmed -> {
+                    noteDebug(o.event, confirmed = true)
+                    if (statusHolder.status.value.phase.isMeasuring) recordEvent(o.event)
                 }
                 is DetectorOutput.SectionEnded -> if (statusHolder.status.value.phase == MeasurePhase.SNORING) {
                     statusHolder.update { it.copy(phase = MeasurePhase.MEASURING) }
                     log("코골이 구간 끝 ${Formats.clock(o.atMs)}")
                 }
             }
+        }
+    }
+
+    private suspend fun recordEvent(event: com.goyo.detector.SnoreEvent) {
+        val e = event
+        val id = dao.insertEvent(
+            SnoreEventEntity(
+                sessionId = sessionId,
+                startAt = e.startMs,
+                endAt = e.endMs,
+                intensity = e.intensity,
+                peakDb = e.peakDb,
+                backgroundDb = e.backgroundDb,
+            ),
+        )
+        snoreCount++
+        statusHolder.update { it.copy(snoreCount = snoreCount) }
+        clips.onConfirmed(e, id)
+    }
+
+    /** 시험 화면용 최근 감지 목록. 후보는 확정되면 같은 항목을 확정으로 바꿉니다. */
+    private fun noteDebug(e: com.goyo.detector.SnoreEvent, confirmed: Boolean) {
+        statusHolder.update { st ->
+            val d = st.debug
+            val others = d.recent.filterNot { it.atMs == e.startMs }
+            val item = DetectedSnore(e.startMs, e.intensity, confirmed, e.peakDb, e.backgroundDb)
+            st.copy(
+                debug = d.copy(
+                    recent = (listOf(item) + others).sortedByDescending { it.atMs }.take(DEBUG_EVENTS),
+                    candidates = d.candidates + if (confirmed) 0 else 1,
+                    confirmed = d.confirmed + if (confirmed) 1 else 0,
+                ),
+            )
         }
     }
 
@@ -547,6 +587,8 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     }
 
     companion object {
+        private const val DEBUG_WINDOWS = 40
+        private const val DEBUG_EVENTS = 12
         const val ACTION_START = "com.goyo.app.action.START"
         const val ACTION_STOP = "com.goyo.app.action.STOP"
         private const val EXTRA_BED_AT = "bed_at"

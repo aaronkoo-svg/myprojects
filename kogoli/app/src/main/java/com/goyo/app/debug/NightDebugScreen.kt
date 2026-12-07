@@ -47,6 +47,7 @@ import com.goyo.app.data.InterruptionCause
 import com.goyo.app.data.SessionWithInterruptions
 import com.goyo.app.service.MeasurePhase
 import com.goyo.app.service.MeasureStatus
+import com.goyo.app.ui.measure.findActivity
 import com.goyo.app.ui.theme.GoyoColor
 import com.goyo.app.ui.theme.LocalGoyoType
 import com.goyo.app.util.Formats
@@ -78,7 +79,11 @@ fun NightDebugScreen(vm: NightDebugViewModel = hiltViewModel()) {
     var pendingStart by remember { mutableLongStateOf(0L) } // 0: 없음, 1: 오늘 밤, 2: 빠른 시험
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result[Manifest.permission.RECORD_AUDIO] == true) {
-            if (pendingStart == 1L) vm.startTonight() else if (pendingStart == 2L) vm.startQuickTest()
+            when (pendingStart) {
+                1L -> vm.startTonight()
+                2L -> vm.startQuickTest(2)
+                3L -> vm.startQuickTest(30)
+            }
         }
         pendingStart = 0
     }
@@ -88,13 +93,23 @@ fun NightDebugScreen(vm: NightDebugViewModel = hiltViewModel()) {
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
         }.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
         if (needed.isEmpty()) {
-            if (kind == 1L) vm.startTonight() else vm.startQuickTest()
+            when (kind) {
+                1L -> vm.startTonight()
+                2L -> vm.startQuickTest(2)
+                else -> vm.startQuickTest(30)
+            }
         } else {
             pendingStart = kind
             permissions.launch(needed.toTypedArray())
         }
     }
 
+    // 시험 화면을 보는 동안은 화면을 켜 둡니다(개발용)
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val w = context.findActivity()?.window
+        w?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { w?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
     val running = status.phase == MeasurePhase.STANDBY || status.phase == MeasurePhase.MEASURING ||
         status.phase == MeasurePhase.SNORING
 
@@ -109,12 +124,13 @@ fun NightDebugScreen(vm: NightDebugViewModel = hiltViewModel()) {
     ) {
         Text("밤샘 녹음 시험", style = type.screenTitle, color = GoyoColor.Text)
         Text(
-            "1단계 시험 화면이에요. 충전기에 연결하고 머리맡에 둔 뒤 켜 두세요. 소리는 저장하지 않아요.",
+            "개발용 시험 화면이에요. 켜 두면 0.5초마다 코골이 판정을 보여 줘요. 이 화면을 보는 동안은 화면이 꺼지지 않아요.",
             style = type.bodySmall,
             color = GoyoColor.Text2,
         )
 
         StatusCard(status, now)
+        if (running || status.debug.total > 0) DetectionPanel(status)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TimeButton("취침 ${times.bed}", enabled = !running) { pickTime(context, times.bed, vm::setBed) }
@@ -131,6 +147,7 @@ fun NightDebugScreen(vm: NightDebugViewModel = hiltViewModel()) {
                 color = GoyoColor.Text2,
             )
             SecondaryButton("빠른 시험: 지금 시작, 2분 뒤 자동 종료") { requestAndStart(2) }
+            SecondaryButton("감지 시험: 지금 시작, 30분 뒤 자동 종료") { requestAndStart(3) }
         }
         SecondaryButton("절전 예외 설정 열기") {
             context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))

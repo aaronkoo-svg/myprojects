@@ -47,6 +47,9 @@ data class WindowResult(
     val isSpeech: Boolean,
     /** Snoring 점수는 넘었지만 다른 소리로 보고 거른 창 */
     val filtered: Boolean = false,
+    val breathing: Float = 0f,
+    /** 다른 소리 중 가장 높은 점수 */
+    val other: Float = 0f,
 )
 
 sealed interface DetectorOutput {

@@ -16,6 +16,39 @@ val MeasurePhase.isRunning: Boolean
 val MeasurePhase.isMeasuring: Boolean
     get() = this == MeasurePhase.MEASURING || this == MeasurePhase.SNORING
 
+/** 시험 화면용: 창 하나의 판정 */
+data class WindowInfo(
+    val atMs: Long,
+    val db: Float,
+    /** 게이트를 넘어 AI가 분류했는지(아니면 조용해서 건너뜀) */
+    val classified: Boolean,
+    val snoring: Float,
+    val breathing: Float,
+    val other: Float,
+    val speech: Float,
+    /** 코골이 창으로 셈 */
+    val isSnore: Boolean,
+    /** 코골이 점수는 넘었지만 다른 소리·숨소리로 거름 */
+    val filtered: Boolean,
+    val isSpeech: Boolean,
+)
+
+/** 시험 화면용: 감지된 코골이 1회 */
+data class DetectedSnore(val atMs: Long, val intensity: com.goyo.detector.Intensity, val confirmed: Boolean, val peakDb: Float, val backgroundDb: Float)
+
+/** 시험 화면용 감지 통계 */
+data class DetectionDebug(
+    val windows: List<WindowInfo> = emptyList(),
+    val total: Int = 0,
+    val classified: Int = 0,
+    val filtered: Int = 0,
+    val candidates: Int = 0,
+    val confirmed: Int = 0,
+    val recent: List<DetectedSnore> = emptyList(),
+    /** 코골이 구간 안인지(30초 안에 3회 이상) */
+    val inSection: Boolean = false,
+)
+
 /** 측정 화면 소리 레벨 막대 하나 */
 data class LevelBar(val level: Float, val snore: Boolean)
 
@@ -39,6 +72,8 @@ data class MeasureStatus(
     val levels: List<LevelBar> = emptyList(),
     /** AI 모델을 못 불러왔으면 false */
     val classifierReady: Boolean = true,
+    /** 개발용 시험 화면에서 보는 감지 정보 */
+    val debug: DetectionDebug = DetectionDebug(),
 ) {
     val noisy: Boolean get() = (backgroundDb ?: -100f) > NightConfig.NOISY_BACKGROUND_DB
 }

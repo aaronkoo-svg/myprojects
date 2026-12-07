@@ -195,6 +195,38 @@ class ScreenshotTest {
         shoot("07-settings") { SettingsScreen(onOpenDebug = {}) }
     }
 
+    @Test
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    fun debugDetection() {
+        val now = System.currentTimeMillis()
+        val rnd = Random(3)
+        val windows = List(40) { i ->
+            val t = now - (40 - i) * 480L
+            val snore = i % 9 in 2..4
+            val breath = i in 30..32
+            com.goyo.app.service.WindowInfo(
+                atMs = t, db = if (snore || breath) -38f + rnd.nextFloat() * 6 else -62f, classified = snore || breath || i % 5 == 0,
+                snoring = if (snore) 0.85f else if (breath) 0.45f else 0.05f, breathing = if (snore) 0.9f else if (breath) 0.82f else 0.1f,
+                other = 0.08f, speech = 0.02f, isSnore = snore, filtered = breath, isSpeech = false,
+            )
+        }
+        status.set(
+            MeasureStatus(
+                phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 600_000, wakeAt = now + 1_200_000, measureStartedAt = now - 600_000,
+                snoreCount = 7, backgroundDb = -62f, audioSource = "UNPROCESSED",
+                debug = com.goyo.app.service.DetectionDebug(
+                    windows = windows, total = 1250, classified = 410, filtered = 23, candidates = 11, confirmed = 7, inSection = true,
+                    recent = listOf(
+                        com.goyo.app.service.DetectedSnore(now - 3_000, Intensity.HIGH, true, -30f, -62f),
+                        com.goyo.app.service.DetectedSnore(now - 7_500, Intensity.MID, true, -44f, -62f),
+                        com.goyo.app.service.DetectedSnore(now - 40_000, Intensity.LOW, false, -53f, -62f),
+                    ),
+                ),
+            ),
+        )
+        shoot("99-debug-detection") { com.goyo.app.debug.NightDebugScreen() }
+    }
+
     @Composable
     private fun ReportFor(id: Long) {
         val nav = rememberNavController()
