@@ -81,6 +81,7 @@ fun HomeScreen(
     onOpenReport: (Long) -> Unit,
     onChangeSetup: () -> Unit,
     onSoundCheck: () -> Unit = {},
+    clearCopy: Boolean = false,
     vm: HomeViewModel = hiltViewModel(),
 ) {
     val type = LocalGoyoType.current
@@ -123,7 +124,14 @@ fun HomeScreen(
                     Column(Modifier.weight(1f)) {
                         Text("측정 시간", style = type.label, color = GoyoColor.Black)
                         Text(range, style = type.numberLarge, color = GoyoColor.Black, maxLines = 1, softWrap = false)
-                        Text("${Labels.modeShort(s.mode)} 측정 · ${Labels.repeat(s.repeatDays)}", style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
+                        val sub = if (!clearCopy) {
+                            "${Labels.modeShort(s.mode)} 측정 · ${Labels.repeat(s.repeatDays)}"
+                        } else if (s.repeatDays.isEmpty()) {
+                            "취침 알림 꺼짐 · 직접 켜야 해요"
+                        } else {
+                            "${Labels.repeat(s.repeatDays)} ${s.times.bed.minusMinutes(10)}쯤 알림 · 눌러서 시작"
+                        }
+                        Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
                     }
                     SmallPill("바꾸기", onChangeSetup)
                 }
@@ -151,11 +159,14 @@ fun HomeScreen(
                 else -> {
                     // 주 버튼 옆에 같은 높이의 보조 버튼(측정 테스트 → 08 소리 확인)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton("오늘 밤 측정 켜기", { vm.start(onOpenMeasure) }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
+                        PrimaryButton(if (clearCopy) "측정 켜기" else "오늘 밤 측정 켜기", { vm.start(onOpenMeasure) }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
                         SecondaryButton("측정 테스트", onSoundCheck, height = 60.dp)
                     }
                     val inWindow = isWithin(LocalTime.now(), s.times.bed, s.times.wake)
                     val hint = when {
+                        clearCopy && s.mode == MeasureMode.ON_SNORE -> "켜 두면 코골이가 들릴 때부터 기록해요"
+                        clearCopy && inWindow -> "켜면 바로 코골이만 골라 기록해요"
+                        clearCopy -> "미리 켜 두면 ${s.times.bed}부터 코골이만 기록해요"
                         s.mode == MeasureMode.ON_SNORE -> "코골이가 들리면 그때부터 기록해요"
                         inWindow -> "지금부터 코골이만 골라 기록해요"
                         else -> "${s.times.bed}이 되면 코골이만 골라 기록해요"
