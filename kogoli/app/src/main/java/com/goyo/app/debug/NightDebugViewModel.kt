@@ -3,6 +3,7 @@ package com.goyo.app.debug
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.goyo.app.data.MeasureMode
 import com.goyo.app.data.NightRepository
 import com.goyo.app.data.NightTimes
 import com.goyo.app.data.SessionWithInterruptions
@@ -54,13 +55,13 @@ class NightDebugViewModel @Inject constructor(
     fun startTonight() {
         val t = times.value
         if (t.bed == t.wake) return
-        RecordingService.start(app, NightPlanner.plan(ZonedDateTime.now(), t.bed, t.wake))
+        RecordingService.start(app, NightPlanner.plan(ZonedDateTime.now(), t.bed, t.wake), MeasureMode.SCHEDULED)
     }
 
     /** 빠른 시험: 지금 측정을 시작하고 [minutes]분 뒤 자동 종료 */
     fun startQuickTest(minutes: Long = 2) {
         val now = Instant.now()
-        RecordingService.start(app, NightPlan(now, now.plusSeconds(minutes * 60)))
+        RecordingService.start(app, NightPlan(now, now.plusSeconds(minutes * 60)), MeasureMode.SCHEDULED)
     }
 
     fun stop() = RecordingService.stop(app)

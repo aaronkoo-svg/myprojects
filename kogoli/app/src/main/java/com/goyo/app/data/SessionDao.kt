@@ -2,6 +2,7 @@ package com.goyo.app.data
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
@@ -10,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 interface SessionDao {
     @Insert
     suspend fun insert(session: SessionEntity): Long
+
+    @Query("SELECT * FROM session WHERE id = :id")
+    suspend fun session(id: Long): SessionEntity?
 
     @Query("UPDATE session SET audioSource = :source WHERE id = :id")
     suspend fun setAudioSource(id: Long, source: String)
@@ -23,6 +27,9 @@ interface SessionDao {
     @Query("UPDATE session SET endedAt = :at, endReason = :reason, lastHeartbeatAt = :at WHERE id = :id")
     suspend fun finish(id: Long, at: Long, reason: EndReason)
 
+    @Query("UPDATE session SET endedAt = NULL, endReason = NULL, lastHeartbeatAt = :at WHERE id = :id")
+    suspend fun reopen(id: Long, at: Long)
+
     @Query("SELECT * FROM session WHERE endedAt IS NULL AND startedAt < :before")
     suspend fun openSessionsStartedBefore(before: Long): List<SessionEntity>
 
@@ -30,6 +37,19 @@ interface SessionDao {
     @Query("SELECT * FROM session ORDER BY startedAt DESC LIMIT :limit")
     fun recentWithInterruptions(limit: Int): Flow<List<SessionWithInterruptions>>
 
+    @Transaction
+    @Query("SELECT * FROM session WHERE endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT :limit")
+    fun finishedDetails(limit: Int): Flow<List<SessionDetail>>
+
+    @Transaction
+    @Query("SELECT * FROM session WHERE id = :id")
+    fun detail(id: Long): Flow<SessionDetail?>
+
+    @Transaction
+    @Query("SELECT * FROM session WHERE id = :id")
+    suspend fun detailOnce(id: Long): SessionDetail?
+
+    // ---- 끊긴 구간 ----
     @Insert
     suspend fun insertInterruption(interruption: InterruptionEntity): Long
 
@@ -41,4 +61,37 @@ interface SessionDao {
 
     @Query("SELECT COUNT(*) FROM interruption WHERE sessionId = :sessionId")
     suspend fun interruptionCount(sessionId: Long): Int
+
+    // ---- 코골이 ----
+    @Insert
+    suspend fun insertEvent(event: SnoreEventEntity): Long
+
+    @Query("SELECT COUNT(*) FROM snore_event WHERE sessionId = :sessionId AND notSnore = 0")
+    suspend fun eventCount(sessionId: Long): Int
+
+    @Query("UPDATE snore_event SET notSnore = :notSnore WHERE id = :id")
+    suspend fun setNotSnore(id: Long, notSnore: Boolean)
+
+    // ---- 클립 ----
+    @Insert
+    suspend fun insertClip(clip: ClipEntity): Long
+
+    @Query("DELETE FROM clip WHERE id = :id")
+    suspend fun deleteClip(id: Long)
+
+    @Query("SELECT * FROM clip WHERE createdAt < :before")
+    suspend fun clipsCreatedBefore(before: Long): List<ClipEntity>
+
+    @Query("SELECT * FROM clip")
+    suspend fun allClips(): List<ClipEntity>
+
+    @Query("DELETE FROM clip")
+    suspend fun deleteAllClips()
+
+    // ---- 태그 ----
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addTag(tag: NightTagEntity)
+
+    @Query("DELETE FROM night_tag WHERE sessionId = :sessionId AND tag = :tag")
+    suspend fun removeTag(sessionId: Long, tag: String)
 }

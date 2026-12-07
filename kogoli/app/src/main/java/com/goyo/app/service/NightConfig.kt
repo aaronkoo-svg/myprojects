@@ -11,6 +11,15 @@ object NightConfig {
     /** 한 번에 읽는 양: 0.1초 */
     const val READ_CHUNK_SAMPLES = SAMPLE_RATE / 10
 
+    /** 배경 소음이 이보다 크면 대기 화면에 "주변이 시끄러워요" */
+    const val NOISY_BACKGROUND_DB = -50f
+
+    /** 남은 저장 공간이 이보다 적으면 클립 저장만 멈춤(점수는 계속 기록) */
+    const val MIN_FREE_BYTES = 100L * 1024 * 1024
+
+    /** 측정 화면 소리 레벨 막대 개수 */
+    const val LEVEL_BARS = 32
+
     /** 메모리 링버퍼 길이(초) */
     const val RING_SECONDS = 15
 

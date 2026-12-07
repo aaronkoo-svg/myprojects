@@ -1,18 +1,74 @@
 package com.goyo.app.data
 
+import android.content.Context
 import com.goyo.app.debug.NightLogStore
+import com.goyo.app.report.EventIn
+import com.goyo.app.report.NightCalc
+import com.goyo.app.report.NightSummary
 import com.goyo.app.service.NightConfig
 import com.goyo.app.util.Formats
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** 리포트·기록 화면에서 쓰는 하룻밤 */
+data class Night(
+    val detail: SessionDetail,
+    val summary: NightSummary,
+    val date: LocalDate,
+) {
+    val session: SessionEntity get() = detail.session
+    val id: Long get() = session.id
+}
+
 @Singleton
 class NightRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val dao: SessionDao,
     private val logs: NightLogStore,
 ) {
+    val clipsDir: File get() = File(context.filesDir, "clips").apply { mkdirs() }
+
     fun recent(limit: Int = 10): Flow<List<SessionWithInterruptions>> = dao.recentWithInterruptions(limit)
+
+    fun finished(limit: Int = 60): Flow<List<SessionDetail>> = dao.finishedDetails(limit)
+
+    fun detail(id: Long): Flow<SessionDetail?> = dao.detail(id)
+
+    suspend fun detailOnce(id: Long): SessionDetail? = dao.detailOnce(id)
+
+    fun clipFile(clip: ClipEntity): File = File(clipsDir, clip.fileName)
+
+    suspend fun setNotSnore(eventId: Long, notSnore: Boolean) = dao.setNotSnore(eventId, notSnore)
+
+    suspend fun addTag(sessionId: Long, tag: String) = dao.addTag(NightTagEntity(sessionId, tag))
+
+    suspend fun removeTag(sessionId: Long, tag: String) = dao.removeTag(sessionId, tag)
+
+    /** 보관 기간이 지난 클립 파일과 기록을 지웁니다. 0일이면 모두 지웁니다. */
+    suspend fun cleanupClips(retentionDays: Int, nowMs: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
+        val old = if (retentionDays <= 0) dao.allClips() else dao.clipsCreatedBefore(nowMs - TimeUnit.DAYS.toMillis(retentionDays.toLong()))
+        old.forEach {
+            clipFile(it).delete()
+            dao.deleteClip(it.id)
+        }
+        // 기록 없이 남은 파일 정리
+        val known = dao.allClips().map { it.fileName }.toSet()
+        clipsDir.listFiles()?.filter { it.name !in known }?.forEach { it.delete() }
+    }
+
+    suspend fun deleteAllClips() = withContext(Dispatchers.IO) {
+        dao.deleteAllClips()
+        clipsDir.listFiles()?.forEach { it.delete() }
+    }
 
     /**
      * 이전 프로세스에서 시작했는데 끝나지 않은 측정을 닫습니다.
@@ -41,5 +97,20 @@ class NightRepository @Inject constructor(
                 )
             }
         }
+    }
+
+    companion object {
+        fun toNight(d: SessionDetail, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): Night {
+            val s = d.session
+            val end = s.endedAt ?: nowMs
+            val start = s.measureStartedAt ?: s.startedAt
+            val events = d.events.filter { !it.notSnore }.map { EventIn(it.id, it.startAt, it.endAt, it.intensity, it.peakDb) }
+            val gaps = d.interruptions.map { it.startAt to (it.endAt ?: end) }
+            return Night(d, NightCalc.summarize(start, end, events, gaps), nightDate(start, zone))
+        }
+
+        /** 밤의 날짜: 12시간을 빼서 자정을 넘긴 밤도 전날로 */
+        fun nightDate(epochMs: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
+            Instant.ofEpochMilli(epochMs - 12 * 3_600_000L).atZone(zone).toLocalDate()
     }
 }

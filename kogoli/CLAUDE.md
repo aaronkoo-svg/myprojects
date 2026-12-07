@@ -61,4 +61,4 @@ Kotlin, Jetpack Compose(Material 3 위에 커스텀 테마), MVVM, Coroutines·F
 - 큰 단계마다 짧은 계획을 먼저 보여 주고 시작
 - 새 화면은 시안 PNG와 나란히 비교해 차이를 설명
 - 임계값·점수 상수·문구를 바꾸면 PRD의 해당 줄도 같이 고치기
-- 테스트: `./gradlew test`(감지기·점수), UI는 Compose Preview로 시안과 비교
+- 테스트: `./gradlew test`(감지기·점수·예약·광고 규칙). 화면은 `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'`로 `app/build/screenshots/`에 시안과 같은 크기(780px 너비)로 그려서 비교

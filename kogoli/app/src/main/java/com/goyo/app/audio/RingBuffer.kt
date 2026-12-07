@@ -37,4 +37,10 @@ class RingBuffer(val capacity: Int) {
 
     @Synchronized
     fun size(): Int = filled
+
+    @Synchronized
+    fun clear() {
+        writePos = 0
+        filled = 0
+    }
 }

@@ -5,17 +5,25 @@
 
     <string name="channel_status">측정 상태</string>
     <string name="channel_result">측정 결과</string>
+    <string name="channel_bedtime">취침 알림</string>
 
     <!-- 시안 04-notifications -->
     <string name="notif_standby_title">코골이 측정 대기 중</string>
     <string name="notif_standby_text">%1$s부터 시작</string>
     <string name="notif_measuring_title">코골이 측정 중</string>
     <string name="notif_measuring_text">%1$s 경과 · %2$d번</string>
+    <string name="notif_standby_text_on_snore">코골이가 들리면 시작</string>
     <string name="notif_action_stop">멈추기</string>
+    <string name="notif_action_restart">다시 시작</string>
+    <string name="notif_chip">측정 중 %1$s</string>
+    <string name="notif_bedtime_title">측정할 시간이에요</string>
+    <string name="notif_bedtime_text">눌러서 시작</string>
+    <string name="notif_morning_title">어젯밤 %1$d점</string>
+    <string name="notif_morning_text">코골이 %1$d분 · 눌러서 들어보기</string>
+    <string name="notif_morning_quiet_text">조용한 밤이었어요</string>
+    <string name="notif_morning_short_title">측정 시간이 짧아요</string>
+    <string name="notif_morning_short_text">눌러서 어젯밤 기록 보기</string>
 
-    <!-- 1단계 임시 문구. 아침 알림("어젯밤 72점")은 4단계에서 -->
-    <string name="notif_finished_title">측정을 마쳤어요</string>
-    <string name="notif_finished_text">%1$s 측정 · 끊김 %2$d번</string>
     <string name="notif_stopped_title">측정을 멈췄어요</string>
-    <string name="notif_stopped_text">앱을 열어 다시 켤 수 있어요</string>
+    <string name="notif_stopped_text">잘못 눌렀다면 다시 시작하세요</string>
 </resources>

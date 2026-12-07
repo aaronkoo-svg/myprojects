@@ -10,6 +10,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.goyo.app.R
@@ -55,20 +57,30 @@ val Pretendard = FontFamily(
 
 @Immutable
 data class GoyoType(
-    val reportScore: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 120.sp, lineHeight = 100.sp, letterSpacing = (-0.06).em),
-    val displayTitle: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = (-0.045).em),
-    val measureClock: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 78.sp, lineHeight = 82.sp, letterSpacing = (-0.045).em),
-    val screenTitle: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em),
-    val numberLarge: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em),
-    val numberMedium: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = (-0.02).em),
-    val section: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 24.sp),
-    val body: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
-    val bodySmall: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 21.sp),
-    val caption: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
-    val label: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 16.sp),
+    val reportScore: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 120.sp, lineHeight = 100.sp, letterSpacing = (-0.06).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val displayTitle: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = (-0.045).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val measureClock: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 78.sp, lineHeight = 82.sp, letterSpacing = (-0.045).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val screenTitle: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val numberLarge: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val numberMedium: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = (-0.02).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val section: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp, lineHeight = 24.sp, lineBreak = KoreanLineBreak, localeList = Korean),
+    val body: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp, lineBreak = KoreanLineBreak, localeList = Korean),
+    val bodySmall: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 21.sp, lineBreak = KoreanLineBreak, localeList = Korean),
+    val caption: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp, lineBreak = KoreanLineBreak, localeList = Korean),
+    val label: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 16.sp, lineBreak = KoreanLineBreak, localeList = Korean),
 )
 
 val LocalGoyoType = staticCompositionLocalOf { GoyoType() }
+
+/** 줄바꿈 규칙이 한국어로 적용되도록 */
+val Korean = LocaleList("ko-KR")
+
+/** 한글은 단어(어절) 단위로 줄바꿈합니다(Android 13+에서 적용, 그 아래는 기본 줄바꿈). */
+val KoreanLineBreak = LineBreak(
+    strategy = LineBreak.Strategy.HighQuality,
+    strictness = LineBreak.Strictness.Strict,
+    wordBreak = LineBreak.WordBreak.Phrase,
+)
 
 // ---- Theme ----------------------------------------------------------------
 private val GoyoScheme = darkColorScheme(

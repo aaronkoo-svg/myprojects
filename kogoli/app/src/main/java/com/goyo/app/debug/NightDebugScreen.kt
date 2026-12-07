@@ -248,6 +248,7 @@ private fun SessionRow(item: SessionWithInterruptions) {
                 InterruptionCause.AUDIO_STALL -> "소리 안 들어옴"
                 InterruptionCause.MIC_SILENCED -> "다른 앱이 마이크 사용"
                 InterruptionCause.PROCESS_DEATH -> "앱이 꺼짐"
+                InterruptionCause.USER_PAUSED -> "멈춤"
             }
             Text(
                 "${Formats.range(gap.startAt, gap.endAt ?: gap.startAt)} 측정이 끊겼어요($cause)",

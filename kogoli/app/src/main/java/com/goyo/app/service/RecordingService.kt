@@ -1,6 +1,5 @@
 package com.goyo.app.service
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -12,39 +11,58 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
-import com.goyo.app.R
 import com.goyo.app.audio.AudioCapture
 import com.goyo.app.audio.AudioLevel
+import com.goyo.app.audio.ClipCollector
+import com.goyo.app.audio.ClipEncoder
 import com.goyo.app.audio.LevelMeter
-import com.goyo.app.audio.RingBuffer
+import com.goyo.app.audio.StreamRing
+import com.goyo.app.audio.YamnetClassifier
+import com.goyo.app.data.ClipEntity
 import com.goyo.app.data.EndReason
 import com.goyo.app.data.InterruptionCause
 import com.goyo.app.data.InterruptionEntity
+import com.goyo.app.data.MeasureMode
+import com.goyo.app.data.NightRepository
 import com.goyo.app.data.SessionDao
 import com.goyo.app.data.SessionEntity
+import com.goyo.app.data.SettingsRepository
+import com.goyo.app.data.SnoreEventEntity
 import com.goyo.app.debug.DeviceSnapshot
 import com.goyo.app.debug.NightLogStore
 import com.goyo.app.util.Formats
+import com.goyo.detector.DetectionPipeline
+import com.goyo.detector.DetectorConfig
+import com.goyo.detector.DetectorOutput
+import com.goyo.detector.PipelineStep
+import com.goyo.detector.Scores
+import com.goyo.detector.SoundClassifier
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.time.Instant
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 /**
- * 마이크 포그라운드 서비스. IDLE → STANDBY → MEASURING → FINISHED.
+ * 마이크 포그라운드 서비스. IDLE → STANDBY → MEASURING ↔ SNORING → FINISHED.
  * - 앱 화면에서만 시작합니다(Android 14+는 백그라운드에서 마이크 서비스를 새로 시작할 수 없음).
- * - 시스템이 죽이면 다시 살리지 않습니다(START_NOT_STICKY). 대신 다음 실행 때 끊긴 구간으로 기록합니다.
+ * - 시스템이 죽이면 다시 살리지 않습니다(START_NOT_STICKY). 다음 실행 때 끊긴 구간으로 기록합니다.
  * - 기상 시각에 서비스 안의 타이머로 스스로 끝납니다. 정확한 알람 권한은 쓰지 않습니다.
- * - 소리는 메모리 링버퍼(15초)에만 두고 저장하지 않습니다. 클립 저장은 2단계 이후.
+ * - 소리는 메모리에서만 분석하고, 확정된 코골이 클립(말소리 없는 것)만 앱 전용 폴더에 저장합니다.
  */
 @AndroidEntryPoint
 class RecordingService : LifecycleService(), AudioCapture.Listener {
@@ -52,29 +70,46 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     @Inject lateinit var dao: SessionDao
     @Inject lateinit var statusHolder: MeasureStatusHolder
     @Inject lateinit var logs: NightLogStore
+    @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var repository: NightRepository
 
-    /** 서비스 루프와 종료 처리를 한 줄로 세워 경쟁을 없앱니다. */
+    /** 서비스 루프·감지·종료 처리를 한 줄로 세워 경쟁을 없앱니다. */
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "goyo-night") }.asCoroutineDispatcher()
 
     private var plan: NightPlan? = null
+    private var mode = MeasureMode.SCHEDULED
     private var sessionId: Long = 0
     private var logName: String = ""
     private var loopJob: Job? = null
+    private var detectJob: Job? = null
     private var capture: AudioCapture? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var finished = false
 
-    // 오디오 스레드가 쓰고 루프가 읽는 값
-    private val ring = RingBuffer(NightConfig.SAMPLE_RATE * NightConfig.RING_SECONDS)
+    // 오디오 스레드가 쓰고 작업 스레드가 읽는 값
+    private val chunks = Channel<ShortArray>(Channel.UNLIMITED)
     private val meter = LevelMeter()
     private val lastAudioElapsed = AtomicLong(0)
     private val samplesTotal = AtomicLong(0)
+    private val needStreamReset = AtomicBoolean(true)
+    @Volatile private var lastSilenced = false
 
-    // 루프 스레드에서만 쓰는 값
+    // 작업 스레드에서만 쓰는 값
+    private val config = DetectorConfig.DEFAULT
+    private var pipeline: DetectionPipeline? = null
+    private var classifier: YamnetClassifier? = null
+    private val streamRing = StreamRing(NightConfig.RING_SECONDS, NightConfig.SAMPLE_RATE)
+    private val clips = ClipCollector(streamRing, config)
+    private val clipJobs = mutableListOf<Job>()
+    private val clipByMinute = HashMap<Long, ClipEntity>()
+    private var retentionDays = 7
+    private var lowStorageLogged = false
+    private val levels = ArrayDeque<LevelBar>()
     private val gaps = GapTracker()
     private var openGapId: Long? = null
     private var lastClosedGap: Pair<Long, Long>? = null // id, endAt
     private var interruptionCount = 0
+    private var snoreCount = 0
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -82,27 +117,33 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             ACTION_START -> {
                 val bedAt = intent.getLongExtra(EXTRA_BED_AT, 0)
                 val wakeAt = intent.getLongExtra(EXTRA_WAKE_AT, 0)
-                start(NightPlan(Instant.ofEpochMilli(bedAt), Instant.ofEpochMilli(wakeAt)))
+                val m = intent.getStringExtra(EXTRA_MODE)?.let { runCatching { MeasureMode.valueOf(it) }.getOrNull() }
+                    ?: MeasureMode.SCHEDULED
+                val resume = intent.getLongExtra(EXTRA_RESUME_SESSION, 0)
+                start(NightPlan(Instant.ofEpochMilli(bedAt), Instant.ofEpochMilli(wakeAt)), m, resume)
             }
             ACTION_STOP -> {
-                if (plan == null) {
-                    stopSelf()
-                } else {
-                    lifecycleScope.launch(worker) { finish(EndReason.USER_STOP) }
-                }
+                if (plan == null) stopSelf() else lifecycleScope.launch(worker) { finish(EndReason.USER_STOP) }
             }
-            else -> stopSelf()
+            else -> if (plan == null) stopSelf()
         }
         return START_NOT_STICKY
     }
 
-    private fun start(newPlan: NightPlan) {
-        if (plan != null) return // 이미 측정 중이면 무시
+    private fun initialPhase(p: NightPlan, m: MeasureMode, now: Long): MeasurePhase = when (m) {
+        MeasureMode.ON_SNORE -> MeasurePhase.STANDBY
+        MeasureMode.SCHEDULED -> NightPlanner.phaseAt(p, now).let { if (it == MeasurePhase.FINISHED) MeasurePhase.STANDBY else it }
+    }
+
+    private fun start(newPlan: NightPlan, newMode: MeasureMode, resumeSessionId: Long) {
+        if (plan != null) return // 이미 켜져 있으면 무시
         plan = newPlan
+        mode = newMode
         val now = System.currentTimeMillis()
-        val phase = NightPlanner.phaseAt(newPlan, now).let { if (it == MeasurePhase.FINISHED) MeasurePhase.STANDBY else it }
+        val phase = initialPhase(newPlan, newMode, now)
         val initial = MeasureStatus(
             phase = phase,
+            mode = newMode,
             bedAt = newPlan.bedAt.toEpochMilli(),
             wakeAt = newPlan.wakeAt.toEpochMilli(),
             measureStartedAt = if (phase == MeasurePhase.MEASURING) now else null,
@@ -124,6 +165,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             stopSelf()
             return
         }
+        NotificationManagerCompat.from(this).cancel(NightNotifications.ID_RESULT)
 
         val pm = getSystemService(PowerManager::class.java)
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "goyo:night").apply {
@@ -131,30 +173,70 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             acquire((newPlan.wakeAt.toEpochMilli() - now).coerceAtLeast(0) + NightConfig.WAKELOCK_MARGIN_MS)
         }
 
-        loopJob = lifecycleScope.launch(worker) { run(newPlan, initial) }
+        loopJob = lifecycleScope.launch(worker) { run(newPlan, initial, resumeSessionId) }
     }
 
-    private suspend fun run(plan: NightPlan, initial: MeasureStatus) {
+    private suspend fun run(plan: NightPlan, initial: MeasureStatus, resumeSessionId: Long) {
         val now = System.currentTimeMillis()
-        logName = logs.newFileName(now)
-        sessionId = dao.insert(
-            SessionEntity(
-                startedAt = now,
-                bedAt = initial.bedAt,
-                wakeAt = initial.wakeAt,
-                measureStartedAt = initial.measureStartedAt,
-                lastHeartbeatAt = now,
-                logFile = logName,
-            ),
-        )
-        statusHolder.update { it.copy(sessionId = sessionId) }
-        log("측정 켜짐 #$sessionId: 측정 시간 ${Formats.range(initial.bedAt, initial.wakeAt)}, 상태 ${initial.phase}")
+        retentionDays = settings.current().retentionDays
+        val resumed = if (resumeSessionId != 0L) dao.session(resumeSessionId) else null
+        if (resumed != null) {
+            sessionId = resumed.id
+            logName = resumed.logFile.ifEmpty { logs.newFileName(now) }
+            val stoppedAt = resumed.endedAt ?: resumed.lastHeartbeatAt
+            dao.reopen(sessionId, now)
+            if (now - stoppedAt > NightConfig.GAP_THRESHOLD_MS) {
+                dao.insertInterruption(InterruptionEntity(sessionId = sessionId, startAt = stoppedAt, endAt = now, cause = InterruptionCause.USER_PAUSED))
+            }
+            interruptionCount = dao.interruptionCount(sessionId)
+            snoreCount = dao.eventCount(sessionId)
+            val measuredFrom = resumed.measureStartedAt
+            statusHolder.update {
+                it.copy(
+                    sessionId = sessionId,
+                    snoreCount = snoreCount,
+                    interruptions = interruptionCount,
+                    measureStartedAt = measuredFrom ?: it.measureStartedAt,
+                    // 코골이가 들리면 방식에서 이미 측정이 시작된 밤이면 측정 상태로 이어서
+                    phase = if (measuredFrom != null && mode == MeasureMode.ON_SNORE) MeasurePhase.MEASURING else it.phase,
+                )
+            }
+            if (measuredFrom == null && initial.measureStartedAt != null) dao.markMeasuring(sessionId, initial.measureStartedAt)
+            log("다시 시작 #$sessionId (멈춘 시각 ${Formats.clock(stoppedAt)})")
+        } else {
+            logName = logs.newFileName(now)
+            sessionId = dao.insert(
+                SessionEntity(
+                    startedAt = now,
+                    bedAt = initial.bedAt,
+                    wakeAt = initial.wakeAt,
+                    mode = mode,
+                    measureStartedAt = initial.measureStartedAt,
+                    lastHeartbeatAt = now,
+                    logFile = logName,
+                ),
+            )
+            statusHolder.update { it.copy(sessionId = sessionId) }
+            log("측정 켜짐 #$sessionId: 측정 시간 ${Formats.range(initial.bedAt, initial.wakeAt)}, 방식 $mode, 상태 ${initial.phase}")
+        }
         log(DeviceSnapshot.header(this))
         log(DeviceSnapshot.line(this))
+
+        // AI 모델
+        try {
+            classifier = YamnetClassifier.create(this, config.windowSamples, config.sampleRate)
+        } catch (e: Throwable) {
+            log("AI 모델을 불러오지 못했어요: $e")
+            statusHolder.update { it.copy(classifierReady = false) }
+        }
+        val c = classifier
+        pipeline = DetectionPipeline(c ?: SoundClassifier { Scores(0f, 0f) }, config)
 
         val startElapsed = SystemClock.elapsedRealtime()
         lastAudioElapsed.set(startElapsed)
         gaps.begin(startElapsed)
+        needStreamReset.set(true)
+        detectJob = lifecycleScope.launch(worker) { detectLoop() }
         capture = AudioCapture(this, this).also { it.start() }
 
         var lastHeartbeat = startElapsed
@@ -164,7 +246,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         var seenAudio = startElapsed
         var sourceSaved = false
 
-        while (currentCoroutineContextActive()) {
+        while (coroutineContext.isActive) {
             val wall = System.currentTimeMillis()
             val elapsed = SystemClock.elapsedRealtime()
             var notifyNow = false
@@ -181,23 +263,23 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             val la = lastAudioElapsed.get()
             if (la > seenAudio) {
                 seenAudio = la
-                gaps.onAudio(la)?.let { gap -> closeGap(toWall(gap.end, wall, elapsed)) }
+                gaps.onAudio(la)?.let { gap ->
+                    closeGap(toWall(gap.end, wall, elapsed))
+                    needStreamReset.set(true)
+                }
             }
-            gaps.onTick(elapsed)?.let { start -> openGap(toWall(start, wall, elapsed), elapsed) }
+            gaps.onTick(elapsed)?.let { start -> openGap(toWall(start, wall, elapsed)) }
 
             // 상태 전환(벽시계 기준이라 잠든 사이 시계가 바뀌어도 따라감)
-            when (NightPlanner.phaseAt(plan, wall)) {
-                MeasurePhase.MEASURING -> if (statusHolder.status.value.phase == MeasurePhase.STANDBY) {
-                    dao.markMeasuring(sessionId, wall)
-                    statusHolder.update { it.copy(phase = MeasurePhase.MEASURING, measureStartedAt = wall) }
-                    log("대기 → 측정")
-                    notifyNow = true
-                }
-                MeasurePhase.FINISHED -> {
-                    finish(EndReason.WAKE_TIME)
-                    return
-                }
-                else -> Unit
+            if (wall >= plan.wakeAt.toEpochMilli()) {
+                finish(EndReason.WAKE_TIME)
+                return
+            }
+            if (mode == MeasureMode.SCHEDULED && statusHolder.status.value.phase == MeasurePhase.STANDBY &&
+                wall >= plan.bedAt.toEpochMilli()
+            ) {
+                beginMeasuring(wall, "대기 → 측정(취침 시각)")
+                notifyNow = true
             }
 
             statusHolder.update {
@@ -213,10 +295,11 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                 val got = total - samplesAtLastLine
                 val expected = NightConfig.SAMPLE_RATE * (elapsed - lastLogLine) / 1000
                 val stats = meter.take()
+                val st = statusHolder.status.value
                 log(
-                    "${statusHolder.status.value.phase} 샘플 $got/$expected " +
-                        "(${if (expected > 0) got * 100 / expected else 0}%) " +
-                        "음량 평균 %.1f 최대 %.1f dBFS 끊김중=${gaps.isOpen} ".format(stats.avgDb, stats.maxDb) +
+                    "${st.phase} 샘플 $got/$expected (${if (expected > 0) got * 100 / expected else 0}%) " +
+                        "음량 평균 %.1f 최대 %.1f 배경 %s dBFS 코골이 ${st.snoreCount}번 끊김중=${gaps.isOpen} "
+                            .format(stats.avgDb, stats.maxDb, st.backgroundDb?.let { "%.1f".format(it) } ?: "-") +
                         DeviceSnapshot.line(this),
                 )
                 samplesAtLastLine = total
@@ -226,18 +309,135 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                 notifyOngoing(wall)
                 lastNotify = elapsed
             }
-
             delay(NightConfig.TICK_MS)
         }
     }
 
-    private suspend fun currentCoroutineContextActive(): Boolean = kotlin.coroutines.coroutineContext.isActive
+    private suspend fun beginMeasuring(atMs: Long, reason: String) {
+        dao.markMeasuring(sessionId, atMs)
+        pipeline?.detector?.clear()
+        clips.clear()
+        statusHolder.update { it.copy(phase = MeasurePhase.MEASURING, measureStartedAt = it.measureStartedAt ?: atMs) }
+        log(reason)
+    }
+
+    // ---- 감지 ----
+
+    private suspend fun detectLoop() {
+        for (chunk in chunks) {
+            val p = pipeline ?: continue
+            if (needStreamReset.getAndSet(false)) {
+                val anchor = System.currentTimeMillis() - chunk.size * 1000L / NightConfig.SAMPLE_RATE
+                p.reset(anchor)
+                streamRing.reset(anchor)
+                clips.clear()
+            }
+            streamRing.write(chunk, chunk.size)
+            for (step in p.push(chunk)) handleStep(step)
+            for (ready in clips.poll()) saveClip(ready)
+        }
+    }
+
+    private suspend fun handleStep(step: PipelineStep) {
+        val w = step.window
+        clips.onWindow(w)
+        val bg = w.backgroundDb.takeUnless { it.isNaN() }
+        // 레벨 막대: -70dBFS → 0, -20dBFS → 1
+        levels.addLast(LevelBar(((w.db + 70f) / 50f).coerceIn(0f, 1f), w.isSnore))
+        while (levels.size > NightConfig.LEVEL_BARS) levels.removeFirst()
+        statusHolder.update { it.copy(backgroundDb = bg ?: it.backgroundDb, levels = levels.toList()) }
+        handleOutputs(step.outputs)
+    }
+
+    private suspend fun handleOutputs(outputs: List<DetectorOutput>) {
+        for (o in outputs) {
+            val phase = statusHolder.status.value.phase
+            when (o) {
+                is DetectorOutput.CandidateFinished ->
+                    if (phase.isMeasuring || (mode == MeasureMode.ON_SNORE && phase == MeasurePhase.STANDBY)) clips.onCandidate(o.event)
+                is DetectorOutput.SectionStarted -> {
+                    if (mode == MeasureMode.ON_SNORE && phase == MeasurePhase.STANDBY) {
+                        dao.markMeasuring(sessionId, o.atMs)
+                        statusHolder.update { it.copy(measureStartedAt = it.measureStartedAt ?: o.atMs) }
+                        log("대기 → 측정(첫 코골이 ${Formats.clock(o.atMs)})")
+                    }
+                    if (statusHolder.status.value.phase != MeasurePhase.FINISHED) {
+                        statusHolder.update { it.copy(phase = MeasurePhase.SNORING) }
+                        log("코골이 구간 시작 ${Formats.clock(o.atMs)}")
+                        notifyOngoing(System.currentTimeMillis())
+                    }
+                }
+                is DetectorOutput.SnoreConfirmed -> if (statusHolder.status.value.phase.isMeasuring) {
+                    val e = o.event
+                    val id = dao.insertEvent(
+                        SnoreEventEntity(
+                            sessionId = sessionId,
+                            startAt = e.startMs,
+                            endAt = e.endMs,
+                            intensity = e.intensity,
+                            peakDb = e.peakDb,
+                            backgroundDb = e.backgroundDb,
+                        ),
+                    )
+                    snoreCount++
+                    statusHolder.update { it.copy(snoreCount = snoreCount) }
+                    clips.onConfirmed(e, id)
+                }
+                is DetectorOutput.SectionEnded -> if (statusHolder.status.value.phase == MeasurePhase.SNORING) {
+                    statusHolder.update { it.copy(phase = MeasurePhase.MEASURING) }
+                    log("코골이 구간 끝 ${Formats.clock(o.atMs)}")
+                }
+            }
+        }
+    }
+
+    private fun saveClip(r: ClipCollector.Ready) {
+        if (retentionDays <= 0) return
+        val dir = repository.clipsDir
+        if (dir.usableSpace < NightConfig.MIN_FREE_BYTES) {
+            if (!lowStorageLogged) log("저장 공간 부족: 클립 저장을 멈추고 점수는 계속 기록해요")
+            lowStorageLogged = true
+            return
+        }
+        val minute = r.event.startMs / 60_000
+        val existing = clipByMinute[minute]
+        if (existing != null && existing.peakDb >= r.event.peakDb) return
+        val file = File(dir, "clip-$sessionId-${r.event.startMs}.m4a")
+        val job = lifecycleScope.launch(Dispatchers.IO) {
+            val ok = runCatching { ClipEncoder.encode(r.pcm, NightConfig.SAMPLE_RATE, file) }
+                .onFailure { log("클립 저장 실패: $it") }
+                .isSuccess
+            if (!ok) return@launch
+            withContext(worker) {
+                val clip = ClipEntity(
+                    sessionId = sessionId,
+                    eventId = r.eventId,
+                    startAt = r.startMs,
+                    durationMs = r.pcm.size * 1000L / NightConfig.SAMPLE_RATE,
+                    fileName = file.name,
+                    intensity = r.event.intensity,
+                    peakDb = r.event.peakDb,
+                    createdAt = System.currentTimeMillis(),
+                )
+                val id = dao.insertClip(clip)
+                clipByMinute[minute]?.let { old ->
+                    dao.deleteClip(old.id)
+                    File(dir, old.fileName).delete()
+                }
+                clipByMinute[minute] = clip.copy(id = id)
+            }
+        }
+        clipJobs += job
+        clipJobs.removeAll { it.isCompleted }
+    }
+
+    // ---- 끊긴 구간 ----
 
     /** 단조 시계 시각을 벽시계 시각으로 */
     private fun toWall(elapsedAt: Long, wallNow: Long, elapsedNow: Long): Long = wallNow - (elapsedNow - elapsedAt)
 
-    private suspend fun openGap(startWall: Long, elapsedNow: Long) {
-        val cause = if (Build.VERSION.SDK_INT >= 29 && lastSilenced) InterruptionCause.MIC_SILENCED else InterruptionCause.AUDIO_STALL
+    private suspend fun openGap(startWall: Long) {
+        val cause = if (lastSilenced) InterruptionCause.MIC_SILENCED else InterruptionCause.AUDIO_STALL
         val prev = lastClosedGap
         if (prev != null && shouldMergeGap(prev.second, startWall)) {
             dao.setInterruptionEnd(prev.first, null)
@@ -260,34 +460,40 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         log("소리 다시 들어옴 ${Formats.clock(endWall)}")
     }
 
+    // ---- 종료 ----
+
     private suspend fun finish(reason: EndReason) {
         if (finished) return
         finished = true
         val wall = System.currentTimeMillis()
-        loopJob?.takeIf { it != kotlin.coroutines.coroutineContext[Job] }?.cancel()
+        loopJob?.takeIf { it != coroutineContext[Job] }?.cancel()
         capture?.stop()
         capture = null
+        chunks.close()
+        detectJob?.join()
+        pipeline?.let { handleOutputs(it.flush()) }
+        for (ready in clips.poll()) saveClip(ready)
+        withTimeoutOrNull(15_000) { clipJobs.joinAll() }
+        classifier?.close()
+
+        val status = statusHolder.status.value
         if (sessionId != 0L) {
             gaps.close(SystemClock.elapsedRealtime())?.let { closeGap(wall) }
             dao.closeOpenInterruptions(sessionId, wall)
+            // 코골이가 한 번도 없던 "코골이가 들리면" 밤: 듣던 시간 전체를 기준으로
+            dao.markMeasuring(sessionId, dao.session(sessionId)?.startedAt ?: wall)
             dao.finish(sessionId, wall, reason)
         }
-        val status = statusHolder.status.value
-        val measured = status.measureStartedAt?.let { wall - it } ?: 0
-        log("측정 끝 ($reason): 측정 ${Formats.elapsed(measured)}, 끊김 ${interruptionCount}번")
-        statusHolder.set(status.copy(phase = MeasurePhase.FINISHED, levelDb = null, audioGap = false))
+        log("측정 끝 ($reason): 코골이 ${snoreCount}번, 끊김 ${interruptionCount}번")
+        statusHolder.set(status.copy(phase = MeasurePhase.FINISHED, levelDb = null, audioGap = false, levels = emptyList()))
 
         when (reason) {
-            EndReason.WAKE_TIME -> NightNotifications.postResult(
-                this,
-                getString(R.string.notif_finished_title),
-                getString(R.string.notif_finished_text, Formats.elapsed(measured), interruptionCount),
-            )
-            EndReason.USER_STOP -> NightNotifications.postResult(
-                this,
-                getString(R.string.notif_stopped_title),
-                getString(R.string.notif_stopped_text),
-            )
+            EndReason.WAKE_TIME -> dao.detailOnce(sessionId)?.let {
+                NightNotifications.postMorning(this, NightRepository.toNight(it, wall))
+            }
+            EndReason.USER_STOP -> plan?.let { p ->
+                if (wall < p.wakeAt.toEpochMilli()) NightNotifications.postStopped(this, sessionId, p, mode)
+            }
             else -> Unit
         }
 
@@ -297,7 +503,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     }
 
     private fun notifyOngoing(now: Long) {
-        if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
+        if (finished || !NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         try {
             NotificationManagerCompat.from(this)
                 .notify(NightNotifications.ID_ONGOING, NightNotifications.ongoing(this, statusHolder.status.value, now))
@@ -311,14 +517,14 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
 
     // ---- AudioCapture.Listener (오디오 스레드) ----
 
-    @Volatile private var lastSilenced = false
-
     override fun onAudio(buffer: ShortArray, count: Int, silenced: Boolean) {
         lastSilenced = silenced
-        ring.write(buffer, count)
         samplesTotal.addAndGet(count.toLong())
         meter.add(AudioLevel.rmsDbfs(buffer, count))
-        if (!silenced) lastAudioElapsed.set(SystemClock.elapsedRealtime())
+        if (!silenced) {
+            lastAudioElapsed.set(SystemClock.elapsedRealtime())
+            chunks.trySend(buffer.copyOf(count))
+        }
     }
 
     override fun onEvent(message: String) = log(message)
@@ -345,13 +551,17 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         const val ACTION_STOP = "com.goyo.app.action.STOP"
         private const val EXTRA_BED_AT = "bed_at"
         private const val EXTRA_WAKE_AT = "wake_at"
+        private const val EXTRA_MODE = "mode"
+        private const val EXTRA_RESUME_SESSION = "resume_session"
 
         /** 앱 화면(포그라운드)에서만 부르세요. 마이크 권한이 있어야 합니다. */
-        fun start(context: Context, plan: NightPlan) {
+        fun start(context: Context, plan: NightPlan, mode: MeasureMode, resumeSessionId: Long = 0) {
             val intent = Intent(context, RecordingService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_BED_AT, plan.bedAt.toEpochMilli())
                 .putExtra(EXTRA_WAKE_AT, plan.wakeAt.toEpochMilli())
+                .putExtra(EXTRA_MODE, mode.name)
+                .putExtra(EXTRA_RESUME_SESSION, resumeSessionId)
             ContextCompat.startForegroundService(context, intent)
         }
 
@@ -359,11 +569,11 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             context.startService(Intent(context, RecordingService::class.java).setAction(ACTION_STOP))
         }
 
-        fun stopIntent(context: Context): PendingIntent = PendingIntent.getService(
+        fun stopIntent(context: Context): android.app.PendingIntent = android.app.PendingIntent.getService(
             context,
             1,
             Intent(context, RecordingService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 }

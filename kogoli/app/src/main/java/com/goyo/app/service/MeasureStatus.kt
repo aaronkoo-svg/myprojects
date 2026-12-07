@@ -1,16 +1,27 @@
 package com.goyo.app.service
 
+import com.goyo.app.data.MeasureMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 서비스 상태. SNORING은 2단계(감지기)에서 씁니다. */
+/** 서비스 상태: IDLE → STANDBY → MEASURING ↔ SNORING → FINISHED */
 enum class MeasurePhase { IDLE, STANDBY, MEASURING, SNORING, FINISHED }
+
+val MeasurePhase.isRunning: Boolean
+    get() = this == MeasurePhase.STANDBY || this == MeasurePhase.MEASURING || this == MeasurePhase.SNORING
+
+val MeasurePhase.isMeasuring: Boolean
+    get() = this == MeasurePhase.MEASURING || this == MeasurePhase.SNORING
+
+/** 측정 화면 소리 레벨 막대 하나 */
+data class LevelBar(val level: Float, val snore: Boolean)
 
 data class MeasureStatus(
     val phase: MeasurePhase = MeasurePhase.IDLE,
+    val mode: MeasureMode = MeasureMode.SCHEDULED,
     val sessionId: Long? = null,
     val bedAt: Long = 0,
     val wakeAt: Long = 0,
@@ -18,11 +29,19 @@ data class MeasureStatus(
     val snoreCount: Int = 0,
     /** 최근 0.1초 음량(dBFS) */
     val levelDb: Float? = null,
+    /** 배경 소음(dBFS). 아직 모르면 null */
+    val backgroundDb: Float? = null,
     /** 지금 소리가 끊긴 상태인지 */
     val audioGap: Boolean = false,
     val interruptions: Int = 0,
     val audioSource: String? = null,
-)
+    /** 최근 창들의 레벨(0..1)과 코골이 여부 */
+    val levels: List<LevelBar> = emptyList(),
+    /** AI 모델을 못 불러왔으면 false */
+    val classifierReady: Boolean = true,
+) {
+    val noisy: Boolean get() = (backgroundDb ?: -100f) > NightConfig.NOISY_BACKGROUND_DB
+}
 
 /** 서비스가 쓰고 화면이 읽는 현재 상태. 같은 프로세스 안에서만 유효합니다. */
 @Singleton
