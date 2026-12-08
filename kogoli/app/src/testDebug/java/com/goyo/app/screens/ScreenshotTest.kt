@@ -171,24 +171,6 @@ class ScreenshotTest {
         shoot("03-measuring") { MeasureScreen(onFinished = {}) }
     }
 
-    @Test fun standbyBig() {
-        val now = System.currentTimeMillis()
-        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
-        shoot("03a-standby-big") { MeasureScreen(onFinished = {}, headerStyle = com.goyo.app.ui.measure.HeaderStyle.BIG) }
-    }
-
-    @Test fun standbyChip() {
-        val now = System.currentTimeMillis()
-        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
-        shoot("03a-standby-chip") { MeasureScreen(onFinished = {}, headerStyle = com.goyo.app.ui.measure.HeaderStyle.CHIP) }
-    }
-
-    @Test fun standbyBand() {
-        val now = System.currentTimeMillis()
-        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
-        shoot("03a-standby-band") { MeasureScreen(onFinished = {}, headerStyle = com.goyo.app.ui.measure.HeaderStyle.BAND) }
-    }
-
     @Test fun standby() {
         val now = System.currentTimeMillis()
         status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
