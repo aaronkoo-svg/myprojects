@@ -13,7 +13,6 @@ import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
-import com.google.android.gms.ads.appopen.AppOpenAd
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -26,7 +25,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * AdMob 앱 오프닝 광고. 광고 SDK에는 녹음·점수를 넘기지 않습니다. 광고는 음소거합니다.
+ * AdMob 광고: [측정 시작] 전면 광고와 리포트 카드 광고 두 가지뿐. 광고 SDK에는 녹음·점수를 넘기지 않습니다. 광고는 음소거합니다.
  */
 @Singleton
 class AdsManager @Inject constructor(
@@ -35,9 +34,6 @@ class AdsManager @Inject constructor(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val initialized = AtomicBoolean(false)
-    private var ad: AppOpenAd? = null
-    private var loadedAt = 0L
-    private var loading = false
     private var showing = false
 
     fun init() {
@@ -50,32 +46,10 @@ class AdsManager @Inject constructor(
                         MobileAds.setAppMuted(true)
                         MobileAds.setAppVolume(0f)
                     }
-                    load()
                     loadInterstitial()
                 }
             }
         }
-    }
-
-    private fun load() {
-        if (loading || (ad != null && System.currentTimeMillis() - loadedAt < 4 * 3_600_000L)) return
-        loading = true
-        AppOpenAd.load(
-            context,
-            BuildConfig.ADMOB_APP_OPEN_UNIT,
-            AdRequest.Builder().build(),
-            object : AppOpenAd.AppOpenAdLoadCallback() {
-                override fun onAdLoaded(loaded: AppOpenAd) {
-                    ad = loaded
-                    loadedAt = System.currentTimeMillis()
-                    loading = false
-                }
-
-                override fun onAdFailedToLoad(error: LoadAdError) {
-                    loading = false
-                }
-            },
-        )
     }
 
     // ---- [측정 시작] 전면 광고 ----
@@ -179,33 +153,5 @@ class AdsManager @Inject constructor(
             .withNativeAdOptions(NativeAdOptions.Builder().setVideoOptions(VideoOptions.Builder().setStartMuted(true).build()).build())
             .build()
             .loadAd(AdRequest.Builder().build())
-    }
-
-    /** 규칙에 맞고 광고가 준비됐으면 보여줍니다. 끝나면(또는 안 보여주면) [onDone] */
-    fun maybeShow(activity: Activity, measuringScreenVisible: Boolean, onDone: () -> Unit) {
-        scope.launch {
-            val s = settings.current()
-            val now = System.currentTimeMillis()
-            val current = ad
-            val hour = java.time.LocalTime.now().hour
-            if (showing || current == null || !AdPolicy.canShow(s.launchCount, s.adsRemoved, s.lastAdShownAt, now, measuringScreenVisible, hour)) {
-                if (!s.adsRemoved) load()
-                onDone()
-                return@launch
-            }
-            showing = true
-            current.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdDismissedFullScreenContent() = done()
-                override fun onAdFailedToShowFullScreenContent(error: AdError) = done()
-                private fun done() {
-                    ad = null
-                    showing = false
-                    load()
-                    onDone()
-                }
-            }
-            settings.setLastAdShownAt(now)
-            current.show(activity)
-        }
     }
 }

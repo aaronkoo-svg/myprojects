@@ -107,8 +107,6 @@ class MainActivity : ComponentActivity(), RootHost {
         runCatching { MeasureMode.valueOf(action.mode) }.getOrDefault(MeasureMode.SCHEDULED),
     )
 
-    override fun maybeShowAd(measuringVisible: Boolean, onDone: () -> Unit) = ads.maybeShow(this, measuringVisible, onDone)
-
     companion object {
         const val ACTION_START_TONIGHT = "com.goyo.app.action.START_TONIGHT"
         const val ACTION_RESTART = "com.goyo.app.action.RESTART"

@@ -35,8 +35,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -96,8 +94,6 @@ interface RootHost {
     /** 측정 시작(알림에서). 성공하면 true */
     suspend fun startTonight(): Boolean
     fun resume(action: LaunchAction.Restart): Boolean
-    /** 앱 오프닝 광고(규칙에 맞을 때만). 끝나면 onDone */
-    fun maybeShowAd(measuringVisible: Boolean, onDone: () -> Unit)
 }
 
 @Composable
@@ -122,7 +118,6 @@ fun GoyoRoot(
         val done = host.onboardingDone()
         nav.navigate(if (done) Routes.TONIGHT else Routes.ONBOARDING) { popUpTo(Routes.SPLASH) { inclusive = true } }
         ready = true
-        if (done && action == null) host.maybeShowAd(false) {}
     }
 
     // 알림에서 들어온 요청
@@ -142,16 +137,6 @@ fun GoyoRoot(
             LaunchAction.OpenHome -> nav.goHome()
         }
         onActionHandled()
-    }
-
-    // 백그라운드에서 돌아올 때 광고(측정 화면·온보딩 제외)
-    var firstStart by remember { mutableStateOf(true) }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) {
-        if (firstStart) {
-            firstStart = false
-        } else if (ready && route != null && route != Routes.MEASURE && route != Routes.ONBOARDING && route != Routes.SPLASH && action == null) {
-            host.maybeShowAd(false) {}
-        }
     }
 
     val tab = when {
