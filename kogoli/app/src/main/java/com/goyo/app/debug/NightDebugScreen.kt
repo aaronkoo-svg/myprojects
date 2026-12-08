@@ -149,6 +149,8 @@ fun NightDebugScreen(vm: NightDebugViewModel = hiltViewModel()) {
             SecondaryButton("빠른 시험: 지금 시작, 2분 뒤 자동 종료") { requestAndStart(2) }
             SecondaryButton("감지 시험: 지금 시작, 30분 뒤 자동 종료") { requestAndStart(3) }
         }
+        val adStatus by vm.adStatus.collectAsStateWithLifecycle()
+        Text("광고 상태: $adStatus", style = type.caption, color = GoyoColor.Text2)
         SecondaryButton("절전 예외 설정 열기") {
             context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         }

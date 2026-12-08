@@ -139,7 +139,7 @@ fun GoyoRoot(
             is LaunchAction.Restart -> if (host.resume(a)) nav.navigateSingle(Routes.MEASURE)
             is LaunchAction.OpenReport -> nav.navigateSingle(Routes.report(a.sessionId))
             LaunchAction.OpenMeasure -> nav.navigateSingle(Routes.MEASURE)
-            LaunchAction.OpenHome -> nav.navigateTab(Routes.TONIGHT)
+            LaunchAction.OpenHome -> nav.goHome()
         }
         onActionHandled()
     }
@@ -210,13 +210,13 @@ fun GoyoRoot(
                     if (id != null) {
                         nav.navigate(Routes.report(id)) { popUpTo(Routes.TONIGHT) }
                     } else {
-                        nav.navigateTab(Routes.TONIGHT)
+                        nav.goHome()
                     }
                 })
             }
             composable(Routes.REPORT, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
                 ReportScreen(
-                    onBack = { if (!nav.popBackStack()) nav.navigateTab(Routes.TONIGHT) },
+                    onBack = { if (!nav.popBackStack()) nav.goHome() },
                     onOpenSounds = { nav.navigateSingle(Routes.sounds(it)) },
                 )
             }
@@ -231,7 +231,17 @@ fun GoyoRoot(
 
 private fun NavHostController.navigateSingle(route: String) = navigate(route) { launchSingleTop = true }
 
-private fun NavHostController.navigateTab(route: String) = navigate(route) {
+/**
+ * 측정이 끝나거나 화면을 닫고 홈으로 돌아갈 때. 탭 이동(navigateTab)은 상태를 저장·복원해서
+ * 측정 화면이 다시 복원될 수 있으므로 쓰지 않습니다. 홈이 스택에 있으면 그 위를 모두 걷어 냅니다.
+ */
+internal fun NavHostController.goHome() {
+    if (!popBackStack(Routes.TONIGHT, inclusive = false)) {
+        navigate(Routes.TONIGHT) { launchSingleTop = true }
+    }
+}
+
+internal fun NavHostController.navigateTab(route: String) = navigate(route) {
     popUpTo(Routes.TONIGHT) { saveState = true }
     launchSingleTop = true
     restoreState = true
