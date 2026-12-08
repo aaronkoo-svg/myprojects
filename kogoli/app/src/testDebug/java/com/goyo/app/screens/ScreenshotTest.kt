@@ -286,7 +286,7 @@ class ScreenshotTest {
             val now = System.currentTimeMillis()
             status.set(MeasureStatus(phase = phase, bedAt = now + 3_600_000, wakeAt = now + 8 * 3_600_000))
         }
-        shoot(name, waitForText = "이번 주") { HomeScreen({}, {}, {}, dailyStatus = true, nowOverride = time) }
+        shoot(name, waitForText = "이번 주") { HomeScreen({}, {}, {}, nowOverride = time) }
     }
 
     @Test fun dailyNotYet() = daily("daily-1-not-yet", LocalTime.of(21, 0), null)

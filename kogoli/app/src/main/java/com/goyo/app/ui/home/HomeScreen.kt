@@ -83,9 +83,7 @@ fun HomeScreen(
     onOpenReport: (Long) -> Unit,
     onChangeSetup: () -> Unit,
     onSoundCheck: () -> Unit = {},
-    /** 미리보기: 오늘 밤 측정 상태 줄(매일 한 번 켜야 한다는 걸 보여 주기) */
-    dailyStatus: Boolean = false,
-    /** 미리보기용 지금 시각 */
+    /** 화면 테스트용 지금 시각 */
     nowOverride: LocalTime? = null,
     vm: HomeViewModel = hiltViewModel(),
 ) {
@@ -170,21 +168,14 @@ fun HomeScreen(
             else -> TonightState.NOT_YET
         }
         Column(Modifier.padding(horizontal = ScreenPadding)) {
-            if (dailyStatus) {
-                Spacer(Modifier.height(18.dp))
-                TonightStatus(tonight, s.times.bed)
-                Spacer(Modifier.height(14.dp))
-            } else {
-                Spacer(Modifier.height(20.dp))
-            }
+            // 오늘 밤 측정 상태: 매일 밤 한 번 켜야 한다는 걸 보여 줌
+            Spacer(Modifier.height(18.dp))
+            TonightStatus(tonight, s.times.bed)
+            Spacer(Modifier.height(14.dp))
             when {
                 status.phase.isRunning -> {
                     PrimaryButton("측정 화면 열기", onOpenMeasure, leadingIcon = GoyoIcon.PLAY)
-                    if (dailyStatus) {
-                        Hint("화면을 꺼도 계속 기록해요", null)
-                    } else {
-                        Hint(if (status.phase == com.goyo.app.service.MeasurePhase.STANDBY) "지금은 대기 중이에요" else "지금 코골이만 골라 기록하고 있어요", null)
-                    }
+                    Hint("화면을 꺼도 계속 기록해요", null)
                 }
                 !hasMic -> {
                     PrimaryButton("권한 허용", {
@@ -208,21 +199,12 @@ fun HomeScreen(
                         }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
                         SecondaryButton("측정 테스트", onSoundCheck, height = 60.dp)
                     }
-                    val hint = when {
-                        s.mode == MeasureMode.ON_SNORE -> "켜 두면 코골이가 들릴 때부터 기록해요"
-                        inWindow -> "켜면 바로 코골이만 골라 기록해요"
-                        else -> "미리 켜 두면 ${s.times.bed}부터 코골이만 기록해요"
-                    }
-                    if (dailyStatus) {
-                        // 매일 한 번 켜야 한다는 걸 버튼 바로 아래에서
-                        val reminder = if (s.repeatDays.isEmpty() || !notificationsOn) "알림이 꺼져 있어 직접 켜야 해요" else "안 켜면 ${s.times.bed.minusMinutes(10)}에 알려 드려요"
-                        Hint(
-                            if (tonight == TonightState.DONE) "오늘 밤에도 한 번 켜 주세요" else "매일 밤 한 번 켜 주세요",
-                            if (charging) reminder else "$reminder · 충전기에 연결해 두세요",
-                        )
-                    } else {
-                        Hint(hint, if (charging) null else "충전기에 연결해 머리맡에 두세요")
-                    }
+                    // 매일 한 번 켜야 한다는 걸 버튼 바로 아래에서
+                    val reminder = if (s.repeatDays.isEmpty() || !notificationsOn) "알림이 꺼져 있어 직접 켜야 해요" else "안 켜면 ${s.times.bed.minusMinutes(10)}에 알려 드려요"
+                    Hint(
+                        if (tonight == TonightState.DONE) "오늘 밤에도 한 번 켜 주세요" else "매일 밤 한 번 켜 주세요",
+                        if (charging) reminder else "$reminder · 충전기에 연결해 두세요",
+                    )
                 }
             }
             Spacer(Modifier.height(28.dp))
@@ -246,7 +228,7 @@ fun HomeScreen(
                 } else {
                     LastNightRow(last) { onOpenReport(last.id) }
                     Spacer(Modifier.height(28.dp))
-                    WeekChart(HomeViewModel.Week.week(list, today), if (dailyStatus) tonight else null)
+                    WeekChart(HomeViewModel.Week.week(list, today), tonight)
                 }
                 Spacer(Modifier.height(24.dp))
             }
