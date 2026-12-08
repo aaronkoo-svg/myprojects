@@ -100,7 +100,7 @@ fun MeasureScreen(
         if (status.phase == MeasurePhase.FINISHED) {
             if (status.finishedShort) {
                 // 1시간보다 짧은 밤은 기록에 남기지 않아요(어젯밤 기록을 덮지 않게)
-                android.widget.Toast.makeText(context, "1시간보다 짧아 기록하지 않았어요", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(context, finishMessage(status), android.widget.Toast.LENGTH_LONG).show()
                 onFinished(null)
             } else {
                 onFinished(status.sessionId)
@@ -331,3 +331,8 @@ fun Context.findActivity(): Activity? {
     }
     return null
 }
+
+/** 기록하지 않고 끝났을 때 안내. 측정이 아예 시작되지 않았는지, 짧았는지 구분 */
+internal fun finishMessage(status: com.goyo.app.service.MeasureStatus): String =
+    if (status.finishedBeforeStart) "${Formats.clock(status.bedAt)} 측정 시작 전에 꺼서 기록하지 않았어요"
+    else "측정한 시간이 1시간보다 짧아 기록하지 않았어요"

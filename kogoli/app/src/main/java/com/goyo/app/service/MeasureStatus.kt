@@ -81,6 +81,8 @@ data class MeasureStatus(
     val debug: DetectionDebug = DetectionDebug(),
     /** 끝난 밤이 1시간보다 짧아 기록에 남기지 않음 */
     val finishedShort: Boolean = false,
+    /** 정한 시간 방식에서 취침 시각(측정 시작) 전에 꺼서 측정 자체가 없었음 */
+    val finishedBeforeStart: Boolean = false,
 ) {
     val noisy: Boolean get() = (backgroundDb ?: -100f) > NightConfig.NOISY_BACKGROUND_DB
 }

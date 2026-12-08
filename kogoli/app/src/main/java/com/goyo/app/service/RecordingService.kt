@@ -558,9 +558,10 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         }
         val night = if (sessionId != 0L) dao.detailOnce(sessionId)?.let { NightRepository.toNight(it, wall) } else null
         val short = night?.summary?.tooShort ?: true
+        val beforeStart = short && status.phase == MeasurePhase.STANDBY && mode == MeasureMode.SCHEDULED
         log("측정 끝 ($reason): 코골이 ${snoreCount}번, 끊김 ${interruptionCount}번${if (short) ", 1시간보다 짧아 기록하지 않음" else ""}")
         statusHolder.set(
-            status.copy(phase = MeasurePhase.FINISHED, levelDb = null, audioGap = false, levels = emptyList(), finishedShort = short),
+            status.copy(phase = MeasurePhase.FINISHED, levelDb = null, audioGap = false, levels = emptyList(), finishedShort = short, finishedBeforeStart = beforeStart),
         )
 
         when (reason) {
