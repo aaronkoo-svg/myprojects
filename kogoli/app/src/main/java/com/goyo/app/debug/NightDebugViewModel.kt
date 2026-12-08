@@ -84,7 +84,7 @@ class NightDebugViewModel @Inject constructor(
         val s = settings.current()
         val next = com.goyo.app.service.BedtimeScheduler.nextTriggerAt(s)
         val allowed = com.goyo.app.service.NightNotifications.bedtimeAllowed(app)
-        val tail = withContext(Dispatchers.IO) { logs.tail(com.goyo.app.service.BedtimeScheduler.LOG_FILE, 12) }
+        val tail = withContext(Dispatchers.IO) { logs.tail(com.goyo.app.service.BedtimeScheduler.LOG_FILE, 20) }
         _reminder.value = buildString {
             appendLine("다음 알림: ${next?.let { com.goyo.app.util.Formats.stamp(it) } ?: "없음"}")
             appendLine("알림 허용: ${if (allowed) "켜짐" else "꺼짐(권한·앱 알림·취침 알림 채널 확인)"}")

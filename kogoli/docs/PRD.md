@@ -174,7 +174,7 @@
 | 구조 | MVVM, Coroutines·Flow, Hilt |
 | 녹음 | AudioRecord, 마이크 유형 포그라운드 서비스 |
 | AI | MediaPipe Audio Classifier 1.2.3 + YAMNet(yamnet.tflite). 1.3.0부터 최소 SDK 28이라 26을 지키려고 1.2.3 |
-| 예약 | AlarmManager setAndAllowWhileIdle(취침 10분 전). 정확한 알람 권한은 요청하지 않음(몇 분 늦을 수 있음). 깊은 절전(Doze) 중에도 울림. 한 밤에 한 번만 보내고, 30분 넘게 늦으면 보내지 않음. 재부팅·시간 변경 뒤 다시 예약. 기상 시각 종료는 서비스 내부 타이머 |
+| 예약 | 정확한 알람 권한 없이 알람 두 개(취침 10분 전): setWindow(10분 창)와 setAndAllowWhileIdle "다가가기"(남은 시간의 1/1.75 뒤마다 다시 예약해 늦어도 목표를 넘지 않음, 깊은 절전 중에도 울림). 정확하지 않은 알람은 남은 시간의 75%까지 늦을 수 있어 낮에 한 번만 걸면 몇 시간 늦음(실기기에서 확인). 한 밤에 한 번만 보내고, 30분 넘게 늦으면 보내지 않음. 재부팅·시간 변경 뒤 다시 예약. 기상 시각 종료는 서비스 내부 타이머 |
 | 저장 | Room(기록), DataStore(설정), 앱 전용 폴더(m4a 클립) |
 | 광고·결제 | AdMob 전면·네이티브 광고, Google Play Billing(비소모성 상품) |
 | 디자인 | Pretendard 하나, `design/compose/Theme.kt`, `design/tokens.json` |

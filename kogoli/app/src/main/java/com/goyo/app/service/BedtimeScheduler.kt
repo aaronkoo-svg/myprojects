@@ -18,9 +18,12 @@ import java.time.ZonedDateTime
 import javax.inject.Inject
 
 /**
- * 취침 알림 예약. 취침 10분 전에 울리도록 AlarmManager.setAndAllowWhileIdle을 씁니다.
- * - 정확한 알람 권한은 쓰지 않습니다(몇 분 늦을 수 있음).
- * - setWindow와 달리 폰이 깊은 절전(Doze)이어도 울립니다.
+ * 취침 알림 예약. 정확한 알람 권한 없이 취침 10분 전에 울리게 알람 두 개를 겁니다.
+ * - 정확하지 않은 알람(set·setAndAllowWhileIdle)은 남은 시간의 75%까지 늦게 울 수 있어서
+ *   낮에 예약하면 몇 시간 늦습니다(실기기에서 알림이 안 오다가 앱을 열면 옴).
+ * - 그래서 ① setWindow(취침 10분 전, 10분 창): 깨어 있는 폰에서는 창 안에 울림
+ *   ② setAndAllowWhileIdle "다가가기" 알람: 남은 시간의 1/1.75 뒤에 울려 다시 예약을 반복,
+ *   늦게 울어도 목표를 넘지 않고 깊은 절전(Doze)에서도 울림. 둘 중 먼저 울린 쪽이 알림을 보냄.
  * - 한 밤에 알림은 한 번: 보낸 취침 시각을 저장해 두고 다시 예약할 때 건너뜁니다.
  * - 30분 넘게 늦게 울리면(깊은 절전 등) 알림을 보내지 않습니다. 새벽에 깨우지 않게.
  */
@@ -28,6 +31,19 @@ object BedtimeScheduler {
     const val LEAD_MS = 10 * 60_000L
     const val MAX_LATE_MS = 30 * 60_000L
     private const val ACTION_BEDTIME = "com.goyo.app.action.BEDTIME"
+    /** setWindow 창(Android 12부터 정확한 알람 권한 없이는 최소 10분) */
+    const val WINDOW_MS = 10 * 60_000L
+    /** 이만큼 남으면 다가가기를 멈추고 목표 시각에 바로 */
+    const val APPROACH_DIRECT_MS = 2 * 60_000L
+
+    /**
+     * 다가가기 알람 시각. 정확하지 않은 알람은 (예약 시각 - 지금)의 75%까지 늦을 수 있으니
+     * 지금 + 남은 시간 / 1.75에 걸면 가장 늦게 울어도 목표를 넘지 않습니다.
+     */
+    fun approachAt(nowMs: Long, targetMs: Long): Long {
+        val left = targetMs - nowMs
+        return if (left <= APPROACH_DIRECT_MS) targetMs else nowMs + (left / 1.75).toLong()
+    }
 
     data class Reminder(val bedAt: ZonedDateTime, val triggerAtMs: Long)
 
@@ -67,16 +83,29 @@ object BedtimeScheduler {
 
     fun schedule(context: Context, settings: Settings, now: ZonedDateTime = ZonedDateTime.now()) {
         val am = context.getSystemService(AlarmManager::class.java)
-        val pi = pending(context)
+        val pi = pending(context, 0)
+        val approach = pending(context, 1)
         am.cancel(pi)
+        am.cancel(approach)
         if (!settings.onboardingDone) return
         val r = nextReminder(now, settings.times.bed, settings.repeatDays, settings.lastBedtimeReminder)
         if (r == null) {
             log(context, "예약 없음(반복 요일 없음)")
             return
         }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.triggerAtMs, pi)
-        log(context, "다음 알림 예약: ${com.goyo.app.util.Formats.stamp(r.triggerAtMs)} (취침 ${com.goyo.app.util.Formats.stamp(r.bedAt.toInstant().toEpochMilli())})")
+        val nowMs = now.toInstant().toEpochMilli()
+        am.setWindow(AlarmManager.RTC_WAKEUP, r.triggerAtMs, WINDOW_MS, pi)
+        val a = approachAt(nowMs, r.triggerAtMs)
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, a, approach)
+        log(context, "예약: 알림 ${com.goyo.app.util.Formats.stamp(r.triggerAtMs)}, 다음 점검 ${com.goyo.app.util.Formats.stamp(a)}")
+    }
+
+    /** 알림을 못 보내고 30분 넘게 지나 버린 취침 시각(최근 6시간 안). 없으면 null */
+    fun missedBedtime(now: ZonedDateTime, bed: LocalTime, days: Set<DayOfWeek>, notifiedBedAtMs: Long): ZonedDateTime? {
+        val prev = nextBedtime(now.minusHours(6), bed, days) ?: return null
+        val p = prev.toInstant().toEpochMilli()
+        val n = now.toInstant().toEpochMilli()
+        return prev.takeIf { n > p + MAX_LATE_MS && p != notifiedBedAtMs }
     }
 
     /** 다음 알림 시각(개발용 화면). 없으면 null */
@@ -94,9 +123,9 @@ object BedtimeScheduler {
         }
     }
 
-    private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
+    private fun pending(context: Context, code: Int): PendingIntent = PendingIntent.getBroadcast(
         context,
-        0,
+        code,
         Intent(context, BedtimeReceiver::class.java).setAction(ACTION_BEDTIME),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -115,7 +144,10 @@ class BedtimeReceiver : BroadcastReceiver() {
                 val s = settings.current()
                 val now = ZonedDateTime.now()
                 val target = BedtimeScheduler.targetOfFire(now, s.times.bed, s.repeatDays)
-                if (target != null) {
+                val missed = BedtimeScheduler.missedBedtime(now, s.times.bed, s.repeatDays, s.lastBedtimeReminder)
+                if (target != null && target.toInstant().toEpochMilli() == s.lastBedtimeReminder) {
+                    // 다른 알람이 이미 보냄
+                } else if (target != null) {
                     settings.setLastBedtimeReminder(target.toInstant().toEpochMilli())
                     when {
                         status.status.value.phase.isRunning -> BedtimeScheduler.log(context, "알람 울림: 이미 측정 중이라 알림 생략")
@@ -125,8 +157,10 @@ class BedtimeReceiver : BroadcastReceiver() {
                             BedtimeScheduler.log(context, "알람 울림: 취침 알림 보냄")
                         }
                     }
-                } else {
-                    BedtimeScheduler.log(context, "알람 울림: 취침 시각과 너무 떨어져(30분 넘게 늦음 등) 알림 생략")
+                } else if (missed != null) {
+                    // 30분 넘게 늦게 울림: 새벽에 깨우지 않게 보내지 않고, 이 밤은 넘김
+                    settings.setLastBedtimeReminder(missed.toInstant().toEpochMilli())
+                    BedtimeScheduler.log(context, "알람이 늦게 울림(${com.goyo.app.util.Formats.stamp(missed.toInstant().toEpochMilli())} 취침): 알림 생략")
                 }
                 // 다음 회차(이번 밤은 위에서 저장해 건너뜀)
                 BedtimeScheduler.schedule(context, settings.current(), now)

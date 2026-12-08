@@ -2,6 +2,7 @@ package com.goyo.app.service
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -72,5 +73,32 @@ class BedtimeSchedulerTest {
     fun `반복 요일이 아닌 밤에 울리면 보내지 않음`() {
         val weekdays = setOf(DayOfWeek.MONDAY)
         assertNull(BedtimeScheduler.targetOfFire(at(4, 23, 20), bed, weekdays))
+    }
+
+    /** 정확하지 않은 알람은 (예약 - 지금)의 75%까지 늦을 수 있음: 다가가기 알람은 가장 늦게 울어도 목표 전 */
+    @Test
+    fun approachNeverOvershootsTarget() {
+        val target = ms(at(4, 23, 20))
+        var now = ms(at(4, 12, 0))
+        var hops = 0
+        while (now < target) {
+            val a = BedtimeScheduler.approachAt(now, target)
+            val latest = a + ((a - now) * 0.75).toLong()
+            if (a == target) {
+                assertTrue("마지막은 2분 이내 지연", latest - target <= 90_000)
+                break
+            }
+            assertTrue("가장 늦어도 목표 전", latest <= target)
+            now = latest // 가장 나쁜 경우로 다음 회차
+            hops++
+        }
+        assertTrue("하루에 몇 번 안 깨움: $hops", hops in 1..30)
+    }
+
+    @Test
+    fun missedBedtimeAfterThirtyMinutes() {
+        assertNull(BedtimeScheduler.missedBedtime(at(4, 23, 50), bed, every, 0))
+        assertEquals(at(4, 23, 30), BedtimeScheduler.missedBedtime(at(5, 1, 0), bed, every, 0))
+        assertNull(BedtimeScheduler.missedBedtime(at(5, 1, 0), bed, every, ms(at(4, 23, 30))))
     }
 }
