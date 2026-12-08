@@ -126,7 +126,8 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
                 ),
             )
         }
-        Item("버전", BuildConfig.VERSION_NAME, onClick = null)
+        // 개발용 빌드는 어느 커밋으로 만들었는지도 보여 줍니다
+        Item("버전", if (BuildConfig.DEBUG) "${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_HASH})" else BuildConfig.VERSION_NAME, onClick = null)
         if (BuildConfig.DEBUG) Item("밤샘 시험 화면(개발용)", null, onClick = onOpenDebug)
         Spacer(Modifier.height(32.dp))
     }

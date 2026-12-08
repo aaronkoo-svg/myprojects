@@ -63,3 +63,4 @@ Kotlin, Jetpack Compose(Material 3 위에 커스텀 테마), MVVM, Coroutines·F
 - 새 화면은 시안 PNG와 나란히 비교해 차이를 설명
 - 임계값·점수 상수·문구를 바꾸면 PRD의 해당 줄도 같이 고치기
 - 테스트: `./gradlew test`(감지기·점수·예약·광고 규칙). 화면은 `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'`로 `app/build/screenshots/`에 시안과 같은 크기(780px 너비)로 그려서 비교
+- 버전은 자동: 버전 코드 = 저장소 커밋 수, 버전 이름 = `0.<VERSION_MINOR>.<커밋 수>`(app/build.gradle.kts). 커밋한 뒤에 빌드해야 APK 버전이 그 커밋과 맞음. 큰 변화가 있으면 VERSION_MINOR를 올리기

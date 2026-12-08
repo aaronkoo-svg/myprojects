@@ -6,6 +6,19 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// 버전: 커밋할 때마다 자동으로 올라갑니다. 버전 코드 = 저장소 커밋 수, 버전 이름 = 0.<기능 단계>.<커밋 수>
+// 큰 변화가 있으면 VERSION_MINOR만 손으로 올리세요. git이 없으면 1.
+val VERSION_MINOR = 3
+fun git(vararg args: String): String? = runCatching {
+    providers.exec {
+        commandLine("git", *args)
+        workingDir = rootDir
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim().ifEmpty { null }
+}.getOrNull()
+val commitCount = git("rev-list", "--count", "HEAD")?.toIntOrNull() ?: 1
+val commitHash = git("rev-parse", "--short", "HEAD") ?: "unknown"
+
 android {
     namespace = "com.goyo.app"
     compileSdk = 36
@@ -14,8 +27,9 @@ android {
         applicationId = "com.goyo.app" // 가칭, 바뀔 수 있음
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = commitCount
+        versionName = "0.$VERSION_MINOR.$commitCount"
+        buildConfigField("String", "GIT_HASH", "\"$commitHash\"")
 
         // AdMob: 지금은 Google 테스트 ID. 출시 전에 실제 ID로 바꿉니다.
         manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
