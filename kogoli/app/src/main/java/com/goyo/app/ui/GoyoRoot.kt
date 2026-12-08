@@ -206,7 +206,7 @@ fun GoyoRoot(
             composable(Routes.SETTINGS) { SettingsScreen(onOpenDebug = { nav.navigateSingle(Routes.DEBUG) }) }
             composable(Routes.SETUP) { SetupScreen(onDone = { nav.popBackStack() }) }
             composable(Routes.MEASURE) {
-                MeasureScreen(onFinished = { id ->
+                MeasureScreen(onBack = { nav.goHome() }, onFinished = { id ->
                     if (id != null) {
                         nav.navigate(Routes.report(id)) { popUpTo(Routes.TONIGHT) }
                     } else {

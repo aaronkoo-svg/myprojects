@@ -81,6 +81,7 @@ private val StandbyText = Color(0xFFDDDDDD)
 @Composable
 fun MeasureScreen(
     onFinished: (Long?) -> Unit,
+    onBack: () -> Unit = {},
     vm: MeasureViewModel = hiltViewModel(),
 ) {
     val type = LocalGoyoType.current
@@ -143,7 +144,9 @@ fun MeasureScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.width(20.dp))
+                // 뒤로: 측정은 그대로 두고 홈으로(홈에서 [측정 화면 열기]로 돌아옴)
+                IconButton(GoyoIcon.BACK, "홈으로. 측정은 계속돼요", GoyoColor.Text2, onBack)
+                Spacer(Modifier.width(4.dp))
                 Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
                 Spacer(Modifier.width(12.dp))
                 Text(if (measuring) "측정 중" else "대기 중", style = type.section, color = accent, modifier = Modifier.weight(1f))
