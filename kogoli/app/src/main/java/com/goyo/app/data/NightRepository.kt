@@ -130,6 +130,9 @@ class NightRepository @Inject constructor(
             return Night(d, NightCalc.summarize(start, end, events, gaps), nightDate(start, zone))
         }
 
+        /** 화면이 읽어 오는 끝난 측정 수. 짧은 측정을 거르기 전이라 넉넉히 */
+        const val SCAN_LIMIT = 400
+
         /** 밤의 날짜: 12시간을 빼서 자정을 넘긴 밤도 전날로 */
         fun nightDate(epochMs: Long, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
             Instant.ofEpochMilli(epochMs - 12 * 3_600_000L).atZone(zone).toLocalDate()

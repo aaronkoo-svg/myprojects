@@ -35,8 +35,9 @@ class HomeViewModel @Inject constructor(
     val status: StateFlow<MeasureStatus> = statusHolder.status
 
     /** 끝난 밤(최신순) */
-    val nights: StateFlow<List<Night>?> = repository.finished(30)
-        .map { list -> list.map { NightRepository.toNight(it) }.filter { !it.summary.tooShort } }
+    val nights: StateFlow<List<Night>?> = repository.finished(NightRepository.SCAN_LIMIT)
+        // 짧은 측정(시험·멈춤)을 거른 다음에 자름: 짧은 게 많이 쌓여도 어젯밤이 빠지지 않게
+        .map { list -> list.map { NightRepository.toNight(it) }.filter { !it.summary.tooShort }.take(30) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun hasMic() = controller.hasMicPermission()

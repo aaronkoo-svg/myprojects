@@ -28,7 +28,7 @@ data class HistoryUi(
 class HistoryViewModel @Inject constructor(repository: NightRepository) : ViewModel() {
     val range = MutableStateFlow(30)
 
-    val ui: StateFlow<HistoryUi?> = combine(repository.finished(120), range) { list, days ->
+    val ui: StateFlow<HistoryUi?> = combine(repository.finished(NightRepository.SCAN_LIMIT), range) { list, days ->
         build(list.map { NightRepository.toNight(it) }, days)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
