@@ -32,6 +32,10 @@ object NightPlanner {
         return NightPlan(bedAt.toInstant(), wakeAt.toInstant())
     }
 
+    /** 측정 시간(취침~기상) 안에 멈췄을 때만 "다시 시작" 알림을 보냅니다. 낮 시험·취침 전 대기에서 끈 건 알리지 않음 */
+    fun offerRestartAfterStop(plan: NightPlan, nowMs: Long): Boolean =
+        nowMs >= plan.bedAt.toEpochMilli() && nowMs < plan.wakeAt.toEpochMilli()
+
     fun phaseAt(plan: NightPlan, nowMs: Long): MeasurePhase = when {
         nowMs < plan.bedAt.toEpochMilli() -> MeasurePhase.STANDBY
         nowMs < plan.wakeAt.toEpochMilli() -> MeasurePhase.MEASURING

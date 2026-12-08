@@ -71,4 +71,13 @@ class NightPlannerTest {
         assertEquals(at(2026, 3, 8, 7, 0, ny).toInstant(), plan.wakeAt)
         assertEquals(6.5 * 3600_000, (plan.wakeAt.toEpochMilli() - plan.bedAt.toEpochMilli()).toDouble(), 0.0)
     }
+
+    @Test
+    fun restartNotificationOnlyInsideMeasuringTime() {
+        val plan = NightPlanner.plan(at(2026, 12, 4, 22, 0), bed, wake) // 23:30~07:00
+        fun ms(z: ZonedDateTime) = z.toInstant().toEpochMilli()
+        assertEquals(false, NightPlanner.offerRestartAfterStop(plan, ms(at(2026, 12, 4, 22, 40)))) // 취침 전 대기 중
+        assertEquals(true, NightPlanner.offerRestartAfterStop(plan, ms(at(2026, 12, 5, 2, 0)))) // 한밤
+        assertEquals(false, NightPlanner.offerRestartAfterStop(plan, ms(at(2026, 12, 5, 7, 0)))) // 기상 시각
+    }
 }
