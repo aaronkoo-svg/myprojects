@@ -43,12 +43,16 @@ class AdsManager @Inject constructor(
     fun init() {
         if (!initialized.compareAndSet(false, true)) return
         scope.launch(Dispatchers.IO) {
-            MobileAds.initialize(context) {}
-            scope.launch {
-                MobileAds.setAppMuted(true)
-                MobileAds.setAppVolume(0f)
-                load()
-                loadInterstitial()
+            // 음소거는 초기화가 끝난 뒤에만 가능(먼저 부르면 IllegalStateException)
+            MobileAds.initialize(context) {
+                scope.launch {
+                    runCatching {
+                        MobileAds.setAppMuted(true)
+                        MobileAds.setAppVolume(0f)
+                    }
+                    load()
+                    loadInterstitial()
+                }
             }
         }
     }
