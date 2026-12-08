@@ -113,7 +113,7 @@ fun SoundCheckContent(state: LiveState, measuringNow: Boolean, hasMic: Boolean, 
 
         Spacer(Modifier.weight(1f))
         Text(
-            "30초 안에 코골이가 세 번 이상 들리면 밤에 기록돼요.\n이 화면을 나가면 듣기를 멈춰요.",
+            "이 화면을 나가면 듣기를 멈춰요.",
             style = type.caption,
             color = GoyoColor.Text2,
             textAlign = TextAlign.Center,
@@ -173,15 +173,9 @@ private fun Listening(state: LiveState) {
     Spacer(Modifier.height(16.dp))
     Bars(state)
     Spacer(Modifier.height(20.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${state.heard}번", style = type.numberMedium, color = GoyoColor.Text)
-            Text("코골이 들림", style = type.caption, color = GoyoColor.Text2)
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (state.wouldRecord) "기록됨" else "아직", style = type.numberMedium, color = if (state.wouldRecord) GoyoColor.Accent else GoyoColor.Text)
-            Text("밤이었다면", style = type.caption, color = GoyoColor.Text2)
-        }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("${state.heard}번", style = type.numberMedium, color = GoyoColor.Text)
+        Text("코골이 들림", style = type.caption, color = GoyoColor.Text2)
     }
     Spacer(Modifier.height(20.dp))
     if (state.ready) {
