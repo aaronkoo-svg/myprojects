@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,6 +108,36 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     var confirmEarly by remember { mutableStateOf<Long?>(null) }
+    // 알림 켜기: Android 13+는 권한 창으로 먼저 묻고, 다시 물을 수 없거나(두 번 거절) 앱 알림을 끈 경우엔 설정으로
+    fun openNotificationSettings() = context.startActivity(
+        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+    )
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsOn = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        val activity = context.findActivity()
+        val canAskAgain = activity != null && Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+        if (!granted && !canAskAgain && HomeViewModel.notificationAskFromTap) openNotificationSettings()
+        HomeViewModel.notificationAskFromTap = false
+    }
+    fun askNotifications(fromTap: Boolean) {
+        val needsPermission = Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            HomeViewModel.notificationAskFromTap = fromTap
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else if (fromTap) {
+            openNotificationSettings()
+        }
+    }
+    // 취침 알림을 쓰는데 알림 권한이 없으면 앱을 열 때 한 번 물어봄(한 번 실행에 한 번)
+    LaunchedEffect(notificationsOn, s.repeatDays.isNotEmpty(), hasMic) {
+        if (!notificationsOn && s.repeatDays.isNotEmpty() && hasMic && !HomeViewModel.notificationAsked) {
+            HomeViewModel.notificationAsked = true
+            askNotifications(fromTap = false)
+        }
+    }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasMic = vm.hasMic()
     }
@@ -146,12 +177,7 @@ fun HomeScreen(
                                 style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
                                 color = GoyoColor.Black,
                                 modifier = Modifier
-                                    .clickable(role = Role.Button) {
-                                        context.startActivity(
-                                            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-                                        )
-                                    }
+                                    .clickable(role = Role.Button) { askNotifications(fromTap = true) }
                                     .padding(vertical = 12.dp),
                             )
                         } else {

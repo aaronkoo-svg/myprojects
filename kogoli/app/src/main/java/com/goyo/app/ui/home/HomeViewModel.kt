@@ -48,6 +48,11 @@ class HomeViewModel @Inject constructor(
     }
 
     companion object Wait {
+        /** 알림 권한을 이번 실행에서 이미 물었는지(앱을 열 때 한 번만) */
+        @Volatile var notificationAsked = false
+        /** 권한 창을 사용자가 직접 눌러 띄웠는지(거절이 굳었으면 설정으로 보냄) */
+        @Volatile var notificationAskFromTap = false
+
         /** 측정 시작까지 이보다 많이 남았으면 켜기 전에 한 번 묻습니다(마이크를 오래 켜 두게 되니까) */
         const val CONFIRM_IF_WAIT_MIN = 120L
 

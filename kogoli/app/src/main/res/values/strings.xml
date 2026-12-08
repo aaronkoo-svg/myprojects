@@ -100,7 +100,7 @@
     <string name="home_tonight">오늘 밤</string>
     <string name="home_measure_time">측정 시간</string>
     <string name="home_reminder_off">취침 알림 꺼짐 · 직접 켜야 해요</string>
-    <string name="home_notif_off">알림이 꺼져 있어요 · 직접 켜야 해요</string>
+    <string name="home_notif_off">알림이 꺼져 있어요 · 눌러서 켜기</string>
     <string name="home_reminder_on">%1$s %2$s쯤 알림 · 눌러서 시작</string>
     <string name="home_change">바꾸기</string>
     <string name="home_open_measure">측정 화면 열기</string>
