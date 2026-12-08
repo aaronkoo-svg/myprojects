@@ -37,6 +37,10 @@ object Formats {
         return if (twentyFour) hhmm.format(t) else DateTimeFormatter.ofPattern("h:mm", Locale.US).format(t)
     }
 
+    /** 큰 시계 옆 초: 07 */
+    fun seconds(epochMs: Long, zone: ZoneId = ZoneId.systemDefault()): String =
+        "%02d".format(Instant.ofEpochMilli(epochMs).atZone(zone).second)
+
     /** 시간 범위. 한국어는 물결표·공백 없음(23:30~07:00), 영어는 en dash */
     fun range(startMs: Long, endMs: Long, zone: ZoneId = ZoneId.systemDefault()): String =
         "${clock(startMs, zone)}${if (korean) "~" else "–"}${clock(endMs, zone)}"

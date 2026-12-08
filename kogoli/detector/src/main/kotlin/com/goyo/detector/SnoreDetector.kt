@@ -82,6 +82,8 @@ class SnoreDetector(private val config: DetectorConfig = DetectorConfig.DEFAULT)
     private fun finishCandidate(out: MutableList<DetectorOutput>) {
         val b = current ?: return
         current = null
+        // 너무 짧은 소리(창 하나)는 코골이로 세지 않음
+        if (b.end - b.start < config.minSnoreMs) return
         val event = SnoreEvent(
             startMs = b.start,
             endMs = b.end,

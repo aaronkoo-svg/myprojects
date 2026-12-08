@@ -98,6 +98,7 @@ class SnoreDetectorTest {
         val det = SnoreDetector()
         run(det, listOf(1_000, 5_000, 9_000), 12_000)
         det.onWindow(win(12_000, snore = true))
+        det.onWindow(win(12_480, snore = true))
         val out = det.flush()
         assertEquals(1, out.filterIsInstance<DetectorOutput.SnoreConfirmed>().size)
         assertEquals(1, out.filterIsInstance<DetectorOutput.SectionEnded>().size)
@@ -118,5 +119,30 @@ class SnoreDetectorTest {
         val r = e.clipRange()
         assertEquals(7_000L, r.first)
         assertEquals(16_999L, r.last)
+    }
+
+    // 창 하나(약 1초)만 걸린 짧은 소리는 코골이로 세지 않음
+    @Test
+    fun tooShortSoundIsIgnored() {
+        val det = SnoreDetector()
+        val out = mutableListOf<DetectorOutput>()
+        var t = 0L
+        while (t < 30_000) {
+            val snore = listOf(1_000L, 6_000L, 11_000L, 16_000L).any { t >= it && t < it + hop } // 창 하나씩
+            out += det.onWindow(win(t, snore))
+            t += hop
+        }
+        assertEquals(0, out.filterIsInstance<DetectorOutput.CandidateFinished>().size)
+        assertEquals(0, out.filterIsInstance<DetectorOutput.SnoreConfirmed>().size)
+        // 민감하게는 짧은 것도 셈
+        val high = SnoreDetector(DetectorConfig.of(Sensitivity.HIGH))
+        t = 0L
+        var n = 0
+        while (t < 30_000) {
+            val snore = listOf(1_000L, 6_000L, 11_000L, 16_000L).any { t >= it && t < it + hop }
+            n += high.onWindow(win(t, snore)).count { it is DetectorOutput.CandidateFinished }
+            t += hop
+        }
+        assertEquals(4, n)
     }
 }

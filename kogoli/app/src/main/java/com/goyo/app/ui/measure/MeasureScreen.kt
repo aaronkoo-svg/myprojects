@@ -158,6 +158,7 @@ fun MeasureScreen(
             Spacer(Modifier.weight(1f))
             ClockRing(
                 clock = Formats.clockBig(now),
+                seconds = Formats.seconds(now),
                 caption = when {
                     measuring -> stringResource(R.string.measure_wake, Formats.clock(status.wakeAt))
                     status.mode == MeasureMode.ON_SNORE -> stringResource(R.string.measure_on_snore)
@@ -223,7 +224,7 @@ fun MeasureScreen(
 }
 
 @Composable
-private fun ClockRing(clock: String, caption: String, measuring: Boolean) {
+private fun ClockRing(clock: String, seconds: String, caption: String, measuring: Boolean) {
     val type = LocalGoyoType.current
     val dotColor = if (measuring) GoyoColor.Accent else GoyoColor.Text2
     val ringColor = if (measuring) GoyoColor.Accent35 else GoyoColor.Divider
@@ -239,7 +240,17 @@ private fun ClockRing(clock: String, caption: String, measuring: Boolean) {
             drawCircle(ringColor, outer - 22.dp.toPx(), c, style = Stroke(1.dp.toPx()))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(clock, style = type.measureClock, color = if (measuring) GoyoColor.Accent else StandbyText)
+            val clockColor = if (measuring) GoyoColor.Accent else StandbyText
+            // 시:분은 크게, 초는 오른쪽에 작게(1초마다 바뀌어 살아 있는 게 보이게)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(clock, style = type.measureClock.copy(fontSize = type.measureClock.fontSize * 0.82f), color = clockColor)
+                Text(
+                    seconds,
+                    style = type.measureClock.copy(fontSize = type.measureClock.fontSize * 0.3f),
+                    color = clockColor,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+                )
+            }
             Text(caption, style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = GoyoColor.Text2)
         }
     }

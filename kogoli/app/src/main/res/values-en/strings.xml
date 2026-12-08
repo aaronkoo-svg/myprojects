@@ -21,7 +21,7 @@
     <string name="notif_morning_short_title">Measurement was short</string>
     <string name="notif_morning_short_text">Tap to see last night</string>
     <string name="notif_stopped_title">Measuring paused</string>
-    <string name="notif_stopped_text">Pressed by mistake? Tap [Start] in the app to continue</string>
+    <string name="notif_stopped_text">Pressed by mistake? Tap Start in the app to continue</string>
     <string name="mode_scheduled">At bedtime</string>
     <string name="mode_on_snore">When snoring starts</string>
     <string name="repeat_every_day">Every day</string>

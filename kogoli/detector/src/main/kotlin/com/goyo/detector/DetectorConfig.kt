@@ -40,6 +40,12 @@ data class DetectorConfig(
      */
     val breathingMargin: Float = 0.1f,
 
+    /**
+     * 이보다 짧은 후보(연속 코골이 창의 길이)는 버림. 창 하나(약 0.96초)만 걸린 소리는 숨소리·뒤척임 같은
+     * 짧은 소리가 많아서, 기본은 창 두 개 이상(약 1.4초)만 코골이로 봄. 0이면 거르지 않음.
+     */
+    val minSnoreMs: Long = 1_200L,
+
     /** 30초 안에 3회 이상이면 코골이 구간 시작 */
     val triggerCount: Int = 3,
     val triggerWindowMs: Long = 30_000L,
@@ -86,13 +92,13 @@ data class DetectorConfig(
 
         /**
          * 감도별 설정. 실제 녹음(ESC-50)으로 만든 밤, 떼어 둔 녹음 기준 30초 칸 정밀도(재현율은 모두 100%):
-         * 민감하게 91.9%, 보통 95.3%, 엄격하게 98.1%. 엄격할수록 작은 코골이를 놓칠 수 있습니다.
+         * 민감하게 91.9%, 보통 97.1%, 엄격하게 100%(보통·엄격하게는 1.2초·1.7초보다 짧은 소리를 거름). 엄격할수록 작은 코골이를 놓칠 수 있습니다.
          */
         fun of(sensitivity: Sensitivity, model: SnoreModel? = null): DetectorConfig {
             val base = when (sensitivity) {
-                Sensitivity.HIGH -> DetectorConfig(snoreThreshold = 0.3f, breathingMargin = 0.15f, triggerCount = 3)
+                Sensitivity.HIGH -> DetectorConfig(snoreThreshold = 0.3f, breathingMargin = 0.15f, triggerCount = 3, minSnoreMs = 0L)
                 Sensitivity.NORMAL -> DEFAULT
-                Sensitivity.LOW -> DetectorConfig(snoreThreshold = 0.6f, breathingMargin = 0.05f, triggerCount = 4)
+                Sensitivity.LOW -> DetectorConfig(snoreThreshold = 0.6f, breathingMargin = 0.05f, triggerCount = 4, minSnoreMs = 1_700L)
             }
             return if (model == null) base else base.copy(model = model, modelThreshold = model.thresholdFor(sensitivity))
         }
