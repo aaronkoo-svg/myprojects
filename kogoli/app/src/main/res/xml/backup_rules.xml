@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 이하 자동 백업: 기록(Room)과 설정(DataStore)만. include에 없는 소리 클립(files/clips)·로그는 백업되지 않음 -->
+<full-backup-content>
+    <include domain="database" path="." />
+    <include domain="file" path="datastore/" />
+</full-backup-content>

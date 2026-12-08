@@ -467,7 +467,8 @@ private fun TagCard(tags: List<String>, selected: Set<String>, onToggle: (String
 
 /** 소리가 없는 이유 */
 private fun noClipReason(rep: Rep): String = when (rep.event.clipStatus) {
-    ClipStatus.SAVED -> "보관 기간이 지나 소리를 지웠어요"
+    // 저장했던 소리가 없음: 보관 기간이 지났거나, 백업으로 새 폰에 옮겨 와서(소리는 백업하지 않음)
+    ClipStatus.SAVED -> "이 폰에 소리가 남아 있지 않아요"
     ClipStatus.SPEECH -> "말소리가 섞여 소리를 저장하지 않았어요"
     ClipStatus.OFF -> "소리 보관 안 함으로 설정돼 있어요"
     ClipStatus.LOW_STORAGE -> "저장 공간이 부족해 소리를 저장하지 못했어요"
