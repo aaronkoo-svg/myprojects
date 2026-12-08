@@ -69,12 +69,6 @@ fun SplashScreen() {
             Spacer(Modifier.height(12.dp))
             Text("AI가 코골이만 골라 기록해요", style = type.section, color = GoyoColor.Black)
         }
-        Text(
-            "앱 이름 · 가칭",
-            style = type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-            color = GoyoColor.Black.copy(alpha = 0.55f),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp),
-        )
     }
 }
 
