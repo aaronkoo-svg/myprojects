@@ -69,6 +69,7 @@ import com.goyo.app.ui.components.SecondaryButton
 import com.goyo.app.ui.components.SmallCover
 import com.goyo.app.ui.components.dashedBorder
 import com.goyo.app.ui.components.drawHalftone
+import com.goyo.app.ui.measure.findActivity
 import com.goyo.app.ui.theme.GoyoColor
 import com.goyo.app.ui.theme.LocalGoyoType
 import java.time.LocalDate
@@ -179,7 +180,7 @@ fun HomeScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PrimaryButton("측정 켜기", {
                             val wait = HomeViewModel.minutesUntilBed(LocalTime.now(), s.times.bed, s.times.wake)
-                            if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(onOpenMeasure)
+                            if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(context.findActivity(), onOpenMeasure)
                         }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
                         SecondaryButton("측정 테스트", onSoundCheck, height = 60.dp)
                     }
@@ -224,7 +225,7 @@ fun HomeScreen(
             waitMinutes = wait,
             bed = s.times.bed,
             reminderOn = notificationsOn && s.repeatDays.isNotEmpty(),
-            onStart = { confirmEarly = null; vm.start(onOpenMeasure) },
+            onStart = { confirmEarly = null; vm.start(context.findActivity(), onOpenMeasure) },
             onDismiss = { confirmEarly = null },
         )
     }

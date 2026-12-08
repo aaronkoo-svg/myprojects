@@ -14,6 +14,8 @@ import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +48,7 @@ class AdsManager @Inject constructor(
                 MobileAds.setAppMuted(true)
                 MobileAds.setAppVolume(0f)
                 load()
+                loadInterstitial()
             }
         }
     }
@@ -69,6 +72,66 @@ class AdsManager @Inject constructor(
                 }
             },
         )
+    }
+
+    // ---- [측정 켜기] 전면 광고 ----
+    private var interstitial: InterstitialAd? = null
+    private var interstitialLoading = false
+
+    private fun loadInterstitial() {
+        if (interstitial != null || interstitialLoading) return
+        interstitialLoading = true
+        InterstitialAd.load(
+            context,
+            BuildConfig.ADMOB_INTERSTITIAL_UNIT,
+            AdRequest.Builder().build(),
+            object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitial = ad
+                    interstitialLoading = false
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    interstitialLoading = false
+                }
+            },
+        )
+    }
+
+    /** 홈이 보일 때 미리 불러 두기(누르는 순간 바로 뜨게) */
+    fun preloadMeasureStartAd() = scope.launch {
+        if (!settings.current().adsRemoved) {
+            init()
+            loadInterstitial()
+        }
+    }
+
+    /**
+     * [측정 켜기]를 누른 뒤(측정은 이미 켜진 상태) 전면 광고. 광고가 준비 안 됐거나 광고 제거를 샀으면 바로 [onDone].
+     */
+    fun showOnMeasureStart(activity: Activity, onDone: () -> Unit) {
+        scope.launch {
+            val s = settings.current()
+            val ad = interstitial
+            if (showing || ad == null || !AdPolicy.canShowOnMeasureStart(s.adsRemoved)) {
+                if (!s.adsRemoved) loadInterstitial()
+                onDone()
+                return@launch
+            }
+            showing = true
+            interstitial = null
+            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                override fun onAdDismissedFullScreenContent() = done()
+                override fun onAdFailedToShowFullScreenContent(error: AdError) = done()
+                private fun done() {
+                    showing = false
+                    loadInterstitial()
+                    onDone()
+                }
+            }
+            settings.setLastAdShownAt(System.currentTimeMillis())
+            ad.show(activity)
+        }
     }
 
     /** 리포트 카드 광고(네이티브) 하나를 불러옵니다. 규칙은 부르는 쪽에서 [AdPolicy.canShowNative]로 확인 */

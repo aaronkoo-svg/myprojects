@@ -41,6 +41,12 @@ class AdPolicyTest {
     }
 
     @Test
+    fun measureStartAdAnytimeUnlessRemoved() {
+        assertTrue(AdPolicy.canShowOnMeasureStart(false))
+        assertFalse(AdPolicy.canShowOnMeasureStart(true))
+    }
+
+    @Test
     fun paywallOfferedOnceAfterThreeNights() {
         assertFalse(AdPolicy.shouldOfferPaywall(2, false, false))
         assertTrue(AdPolicy.shouldOfferPaywall(3, false, false))

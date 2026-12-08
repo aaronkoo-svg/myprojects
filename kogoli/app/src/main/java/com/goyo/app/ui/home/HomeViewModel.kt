@@ -26,7 +26,11 @@ class HomeViewModel @Inject constructor(
     statusHolder: MeasureStatusHolder,
     repository: NightRepository,
     private val controller: NightController,
+    private val ads: com.goyo.app.ads.AdsManager,
 ) : ViewModel() {
+    init {
+        ads.preloadMeasureStartAd()
+    }
     val settings: StateFlow<Settings?> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val status: StateFlow<MeasureStatus> = statusHolder.status
 
@@ -37,8 +41,10 @@ class HomeViewModel @Inject constructor(
 
     fun hasMic() = controller.hasMicPermission()
 
-    fun start(onStarted: () -> Unit) = viewModelScope.launch {
-        if (controller.startTonight()) onStarted()
+    /** 측정을 켜고, [측정 켜기] 광고를 보여 준 뒤 측정 화면으로 */
+    fun start(activity: android.app.Activity?, onStarted: () -> Unit) = viewModelScope.launch {
+        if (!controller.startTonight()) return@launch
+        if (activity == null) onStarted() else ads.showOnMeasureStart(activity, onStarted)
     }
 
     companion object Wait {
