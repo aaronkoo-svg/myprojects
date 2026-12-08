@@ -160,7 +160,7 @@ fun MeasureScreen(
                 Spacer(Modifier.width(12.dp))
                 Text(if (measuring) stringResource(R.string.measure_on) else stringResource(R.string.measure_waiting), style = type.section, color = accent)
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(40.dp))
             ClockRing(
                 clock = Formats.clockBig(now),
                 second = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).second,
