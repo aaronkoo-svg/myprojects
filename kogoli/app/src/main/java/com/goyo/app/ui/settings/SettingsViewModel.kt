@@ -34,6 +34,7 @@ class SettingsViewModel @Inject constructor(
     fun setWake(t: LocalTime) = edit { settings.setWake(t) }
     fun setMode(m: MeasureMode) = edit { settings.setMode(m) }
     fun setRepeat(days: Set<DayOfWeek>) = edit { settings.setRepeatDays(days) }
+    fun setSensitivity(level: com.goyo.detector.Sensitivity) = viewModelScope.launch { settings.setSensitivity(level) }
 
     fun setRetention(days: Int) = viewModelScope.launch {
         settings.setRetentionDays(days)

@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import com.goyo.app.data.ClipStatus
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -90,7 +92,8 @@ fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
     val type = LocalGoyoType.current
     val context = LocalContext.current
     val dateLabel = Labels.dateLong(night.date)
-    var reportClip by remember { mutableStateOf<ClipEntity?>(null) }
+    var reportRep by remember { mutableStateOf<Rep?>(null) }
+    var confirmDelete by remember { mutableStateOf(false) }
     var addingTag by remember { mutableStateOf(false) }
 
     val start = s.baseStartMs
@@ -102,16 +105,19 @@ fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
     val playingAt = player.clip?.takeIf { it.sessionId == night.id }?.let { it.startAt + 3_000 + player.positionMs.coerceAtMost(7_000) }
 
     fun playNear(t: Long) {
-        val clip = night.detail.clips
-            .filter { c -> night.detail.events.none { it.id == c.eventId && it.notSnore } }
-            .minByOrNull { kotlin.math.abs(it.startAt + 3_000 - t) }
-        if (clip != null && kotlin.math.abs(clip.startAt + 3_000 - t) < 5 * 60_000) vm.play(clip, dateLabel)
+        // 고른 시각에서 가장 가까운 저장된 소리(15분 안)
+        val clip = u.playableClips.minByOrNull { kotlin.math.abs(it.startAt + 3_000 - t) }
+        if (clip != null && kotlin.math.abs(clip.startAt + 3_000 - t) < 15 * 60_000) {
+            vm.play(clip, dateLabel)
+        } else {
+            android.widget.Toast.makeText(context, "이 근처에는 저장된 소리가 없어요", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     Column(Modifier.fillMaxSize().background(GoyoColor.Black).verticalScroll(rememberScrollState())) {
         if (!interrupted) {
             Cover(night, bins, u.representatives, onBack)
-            ScoreBlock(s.score, s.quiet, u.delta)
+            ScoreBlock(s.score, s.quiet, u.delta, u.deltaFromYesterday)
             Column(Modifier.padding(horizontal = ScreenPadding)) {
                 Spacer(Modifier.height(28.dp))
                 Row(Modifier.fillMaxWidth()) {
@@ -132,10 +138,10 @@ fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
             Spacer(Modifier.height(36.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("밤 전체", style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
-                if (night.detail.clips.isNotEmpty()) Text("밝은 구간을 눌러 들어보세요", style = type.caption, color = GoyoColor.Text2)
+                if (u.playableClips.isNotEmpty()) Text("누르거나 밀어서 들어보세요", style = type.caption, color = GoyoColor.Text2)
             }
-            Spacer(Modifier.height(16.dp))
-            Timeline(bins, start, end, playingAt, onTap = ::playNear)
+            Spacer(Modifier.height(8.dp))
+            Timeline(bins, start, end, playingAt, u.playableClips.map { it.startAt + 3_000 }, onPick = ::playNear)
 
             if (interrupted) {
                 Spacer(Modifier.height(28.dp))
@@ -156,29 +162,50 @@ fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
                     Text("큰 소리 순", style = type.caption, color = GoyoColor.Text2)
                 }
                 Spacer(Modifier.height(8.dp))
-                u.representatives.forEachIndexed { i, clip ->
+                u.representatives.forEachIndexed { i, rep ->
                     RepresentativeRow(
                         rank = i + 1,
-                        clip = clip,
-                        playing = player.clip?.id == clip.id && player.playing,
-                        onPlay = { vm.play(clip, dateLabel) },
-                        onLongPress = { reportClip = clip },
+                        rep = rep,
+                        playing = rep.clip != null && player.clip?.id == rep.clip.id && player.playing,
+                        onPlay = { rep.clip?.let { vm.play(it, dateLabel) } },
+                        onLongPress = { reportRep = rep },
                     )
                     Divider()
                 }
                 Text("길게 누르면 코골이가 아닌 소리를 뺄 수 있어요", style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 10.dp))
             }
             Spacer(Modifier.height(40.dp))
+            // 잘못 켠 밤·시험한 밤을 지울 수 있게
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { confirmDelete = true }
+                    .padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text("이 밤 기록 지우기", style = type.bodySmall, color = GoyoColor.Text2) }
+            Spacer(Modifier.height(24.dp))
         }
     }
 
-    reportClip?.let { clip ->
+    if (confirmDelete) {
         AlertDialog(
-            onDismissRequest = { reportClip = null },
-            confirmButton = { TextButton({ vm.reportNotSnore(clip); reportClip = null }) { Text("코골이 아님", color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ reportClip = null }) { Text("취소", color = GoyoColor.Text2) } },
+            onDismissRequest = { confirmDelete = false },
+            confirmButton = { TextButton({ confirmDelete = false; vm.deleteNight(onBack) }) { Text("지우기", color = GoyoColor.Accent) } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text("취소", color = GoyoColor.Text2) } },
+            title = { Text("이 밤 기록을 지울까요?", style = type.section, color = GoyoColor.Text) },
+            text = { Text("점수와 코골이 소리가 모두 지워지고 되돌릴 수 없어요.", style = type.body, color = GoyoColor.Text2) },
+            containerColor = GoyoColor.Surface,
+        )
+    }
+
+    reportRep?.let { rep ->
+        AlertDialog(
+            onDismissRequest = { reportRep = null },
+            confirmButton = { TextButton({ vm.reportNotSnore(rep); reportRep = null }) { Text("코골이 아님", color = GoyoColor.Accent) } },
+            dismissButton = { TextButton({ reportRep = null }) { Text("취소", color = GoyoColor.Text2) } },
             title = { Text("코골이가 아니었나요?", style = type.section, color = GoyoColor.Text) },
-            text = { Text("${Formats.clock(clip.startAt + 3_000)} 소리를 코골이 기록에서 빼고 점수를 다시 계산해요.", style = type.body, color = GoyoColor.Text2) },
+            text = { Text("${Formats.clock(rep.event.startAt)} 소리를 코골이 기록에서 빼고 점수를 다시 계산해요.", style = type.body, color = GoyoColor.Text2) },
             containerColor = GoyoColor.Surface,
         )
     }
@@ -209,7 +236,7 @@ fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<ClipEntity>, onBack: () -> Unit) {
+private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBack: () -> Unit) {
     val type = LocalGoyoType.current
     val s = night.summary
     Column(Modifier.fillMaxWidth().background(GoyoColor.Accent).statusBarsPadding().padding(horizontal = ScreenPadding)) {
@@ -222,7 +249,7 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<ClipEntity
             color = GoyoColor.Black,
         )
         // 그날 파형 + 망점 그림 + 큰 소리 순서 번호
-        val repBins = reps.mapIndexed { i, c -> i + 1 to bins.indexOfFirst { b -> c.startAt + 3_000 in b.startMs until b.endMs } }
+        val repBins = reps.mapIndexed { i, r -> i + 1 to bins.indexOfFirst { b -> r.event.startAt in b.startMs until b.endMs } }
         Box(Modifier.fillMaxWidth().height(230.dp).semantics { contentDescription = "밤 파형과 커버 그림" }) {
             Canvas(Modifier.fillMaxSize()) {
                 val art = if (s.score != null) nightArtFor(s.score).toShape() else ArtShape.CLOUD
@@ -278,7 +305,7 @@ private fun Modifier.layoutOffsetFraction(frac: Float): Modifier = this.then(
 )
 
 @Composable
-private fun ScoreBlock(score: Int?, quiet: Boolean, delta: Int?) {
+private fun ScoreBlock(score: Int?, quiet: Boolean, delta: Int?, fromYesterday: Boolean) {
     val type = LocalGoyoType.current
     Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(top = 28.dp)) {
         Text("조용함 점수", style = type.section, color = GoyoColor.Accent)
@@ -295,9 +322,9 @@ private fun ScoreBlock(score: Int?, quiet: Boolean, delta: Int?) {
                 val line = when {
                     quiet -> "조용한 밤이었어요"
                     delta == null -> null
-                    delta > 0 -> "어제보다 ${delta}점 더 조용했어요"
-                    delta < 0 -> "어제보다 ${-delta}점 덜 조용했어요"
-                    else -> "어제와 같은 점수예요"
+                    delta > 0 -> "${if (fromYesterday) "어제보다" else "지난 기록보다"} ${delta}점 더 조용했어요"
+                    delta < 0 -> "${if (fromYesterday) "어제보다" else "지난 기록보다"} ${-delta}점 덜 조용했어요"
+                    else -> if (fromYesterday) "어제와 같은 점수예요" else "지난 기록과 같은 점수예요"
                 }
                 if (line != null) Text(line, style = type.section, color = GoyoColor.Text)
                 Text("100에 가까울수록 조용한 밤", style = type.caption, color = GoyoColor.Text2)
@@ -306,29 +333,47 @@ private fun ScoreBlock(score: Int?, quiet: Boolean, delta: Int?) {
     }
 }
 
+/**
+ * 밤 전체 타임라인. 손가락으로 누르거나 좌우로 밀어서 시각을 고르면, 가장 가까운 저장된 소리를 재생합니다.
+ * 막대 아래 점은 들을 수 있는 소리가 있는 곳입니다. 터치 영역은 막대보다 넓게 잡습니다.
+ */
 @Composable
-private fun Timeline(bins: List<NightCalc.Bin>, start: Long, end: Long, playingAt: Long?, onTap: (Long) -> Unit) {
+private fun Timeline(
+    bins: List<NightCalc.Bin>,
+    start: Long,
+    end: Long,
+    playingAt: Long?,
+    clipTimes: List<Long>,
+    onPick: (Long) -> Unit,
+) {
     val type = LocalGoyoType.current
-    Box(Modifier.fillMaxWidth().height(150.dp)) {
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .padding(top = 34.dp)
-                .semantics { contentDescription = "밤 전체 타임라인. 밝은 막대가 코골이" }
-                .pointerInput(bins) {
-                    detectTapGestures { pos ->
-                        val frac = (pos.x / size.width).coerceIn(0f, 1f)
-                        onTap(start + ((end - start) * frac).toLong())
-                    }
-                },
-        ) {
+    var scrubAt by remember { mutableStateOf<Long?>(null) }
+    val shown = scrubAt ?: playingAt?.takeIf { it in start..end }
+    fun timeAt(x: Float, width: Int): Long = start + ((end - start) * (x / width).coerceIn(0f, 1f)).toLong()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .semantics { contentDescription = "밤 전체 타임라인. 밝은 막대가 코골이. 누르거나 밀어서 들어보세요" }
+            .pointerInput(bins) { detectTapGestures { pos -> onPick(timeAt(pos.x, size.width)) } }
+            .pointerInput(bins) {
+                detectHorizontalDragGestures(
+                    onDragStart = { pos -> scrubAt = timeAt(pos.x, size.width) },
+                    onDragEnd = { scrubAt?.let(onPick); scrubAt = null },
+                    onDragCancel = { scrubAt = null },
+                ) { change, _ -> scrubAt = timeAt(change.position.x, size.width) }
+            },
+    ) {
+        Canvas(Modifier.fillMaxSize().padding(top = 36.dp)) {
+            val dotsH = 14.dp.toPx()
+            val maxH = size.height - dotsH
             val w = size.width / bins.size
-            val maxH = size.height
-            // 막대
+            val selected = shown?.let { t -> bins.indexOfFirst { t in it.startMs until it.endMs } } ?: -1
             bins.forEachIndexed { i, b ->
                 if (!b.interrupted) {
                     val h = barHeight(b) * maxH
-                    drawRect(GoyoColor.Accent.copy(alpha = SnoreOpacityFor(b.intensity)), Offset(i * w + w * 0.18f, maxH - h), Size(w * 0.64f, h))
+                    val alpha = if (i == selected) 1f else SnoreOpacityFor(b.intensity)
+                    drawRect(GoyoColor.Accent.copy(alpha = alpha), Offset(i * w + w * 0.15f, maxH - h), Size(w * 0.7f, h))
                 }
             }
             // 끊긴 구간: 이어진 칸을 빗금 상자 하나로
@@ -339,7 +384,6 @@ private fun Timeline(bins: List<NightCalc.Bin>, start: Long, end: Long, playingA
                 while (j + 1 < bins.size && bins[j + 1].interrupted) j++
                 val x = i * w
                 val bw = (j - i + 1) * w
-                val r = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx())
                 clipRect(x, 0f, x + bw, maxH, ClipOp.Intersect) {
                     var k = -maxH
                     while (k < bw) {
@@ -347,19 +391,24 @@ private fun Timeline(bins: List<NightCalc.Bin>, start: Long, end: Long, playingA
                         k += 9.dp.toPx()
                     }
                 }
-                drawRoundRect(GoyoColor.Accent, Offset(x, 0f), Size(bw, maxH), r, style = Stroke(1.5.dp.toPx()))
+                drawRoundRect(GoyoColor.Accent, Offset(x, 0f), Size(bw, maxH), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()), style = Stroke(1.5.dp.toPx()))
                 i = j + 1
             }
-            if (playingAt != null && playingAt in start..end) {
-                val px = size.width * (playingAt - start).toFloat() / (end - start)
+            // 들을 수 있는 소리 위치
+            clipTimes.filter { it in start..end }.forEach { t ->
+                val x = size.width * (t - start).toFloat() / (end - start)
+                drawCircle(GoyoColor.Accent, 2.5.dp.toPx(), Offset(x, maxH + dotsH / 2 + 2.dp.toPx()))
+            }
+            if (shown != null) {
+                val px = size.width * (shown - start).toFloat() / (end - start)
                 drawLine(GoyoColor.Text, Offset(px, -8.dp.toPx()), Offset(px, maxH), 2.dp.toPx())
             }
         }
-        if (playingAt != null && playingAt in start..end) {
-            val frac = (playingAt - start).toFloat() / (end - start)
+        if (shown != null) {
+            val frac = (shown - start).toFloat() / (end - start)
             Box(Modifier.layoutOffsetFraction(frac)) {
                 Text(
-                    Formats.clock(playingAt),
+                    Formats.clock(shown),
                     style = type.label,
                     color = GoyoColor.Black,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(GoyoColor.Text).padding(horizontal = 6.dp, vertical = 3.dp),
@@ -369,7 +418,7 @@ private fun Timeline(bins: List<NightCalc.Bin>, start: Long, end: Long, playingA
     }
     Spacer(Modifier.height(8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        for (i in 0..3) Text(Formats.clock(start + (end - start) * i / 3), style = type.caption, color = GoyoColor.Text2)
+        for (k in 0..3) Text(Formats.clock(start + (end - start) * k / 3), style = type.caption, color = GoyoColor.Text2)
     }
 }
 
@@ -393,10 +442,20 @@ private fun TagCard(tags: List<String>, selected: Set<String>, onToggle: (String
     }
 }
 
+/** 소리가 없는 이유 */
+private fun noClipReason(rep: Rep): String = when (rep.event.clipStatus) {
+    ClipStatus.SAVED -> "보관 기간이 지나 소리를 지웠어요"
+    ClipStatus.SPEECH -> "말소리가 섞여 소리를 저장하지 않았어요"
+    ClipStatus.OFF -> "소리 보관 안 함으로 설정돼 있어요"
+    ClipStatus.LOW_STORAGE -> "저장 공간이 부족해 소리를 저장하지 못했어요"
+    else -> "저장된 소리가 없어요"
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RepresentativeRow(rank: Int, clip: ClipEntity, playing: Boolean, onPlay: () -> Unit, onLongPress: () -> Unit) {
+private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () -> Unit, onLongPress: () -> Unit) {
     val type = LocalGoyoType.current
+    val clip = rep.clip
     Row(
         Modifier
             .fillMaxWidth()
@@ -406,10 +465,14 @@ private fun RepresentativeRow(rank: Int, clip: ClipEntity, playing: Boolean, onP
     ) {
         Text("$rank", style = type.screenTitle, color = if (rank == 1) GoyoColor.Accent else GoyoColor.Text2, modifier = Modifier.width(52.dp))
         Column(Modifier.weight(1f)) {
-            Text(Formats.clock(clip.startAt + 3_000), style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f), color = GoyoColor.Accent)
-            Text("${Labels.intensity(clip.intensity)} · ${Labels.clipLength(clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
+            Text(Formats.clock(rep.event.startAt), style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f), color = GoyoColor.Accent)
+            Text(
+                if (clip != null) "${Labels.intensity(rep.event.intensity)} · ${Labels.clipLength(clip.durationMs)}" else "${Labels.intensity(rep.event.intensity)} · ${noClipReason(rep)}",
+                style = type.bodySmall,
+                color = GoyoColor.Text2,
+            )
         }
-        PlayButton(playing, onPlay, if (playing) "일시정지" else "${Formats.clock(clip.startAt + 3_000)} 소리 재생")
+        if (clip != null) PlayButton(playing, onPlay, if (playing) "일시정지" else "${Formats.clock(rep.event.startAt)} 소리 재생")
     }
 }
 

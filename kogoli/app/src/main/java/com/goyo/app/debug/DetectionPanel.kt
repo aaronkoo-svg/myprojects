@@ -78,7 +78,7 @@ private fun hms(ms: Long) = clockSec.format(Instant.ofEpochMilli(ms).atZone(Zone
 fun DetectionPanel(status: MeasureStatus) {
     val type = LocalGoyoType.current
     val d = status.debug
-    val config = DetectorConfig.DEFAULT
+    val config = DetectorConfig(snoreThreshold = d.snoreThreshold, breathingMargin = d.breathingMargin, speechThreshold = d.speechThreshold, triggerCount = d.triggerCount)
     val last = d.windows.lastOrNull()
     val lastClassified = d.windows.lastOrNull { it.classified }
 
@@ -167,7 +167,7 @@ fun DetectionPanel(status: MeasureStatus) {
         }
 
         if (d.recent.isNotEmpty()) {
-            Text("최근 코골이(30초 안에 3번이면 확정)", style = type.caption, color = if (flash) GoyoColor.Black else GoyoColor.Text2)
+            Text("최근 코골이(30초 안에 ${d.triggerCount}번이면 확정)", style = type.caption, color = if (flash) GoyoColor.Black else GoyoColor.Text2)
             d.recent.forEach { RecentRow(it, flash) }
         }
     }

@@ -31,6 +31,7 @@ class GoyoApp : Application() {
             nightRepository.recoverOrphans(processStart, System.currentTimeMillis())
             val s = settings.current()
             nightRepository.cleanupClips(s.retentionDays)
+            nightRepository.purgeShortNights()
             logs.deleteOld()
             BedtimeScheduler.schedule(this@GoyoApp, s)
         }

@@ -48,8 +48,22 @@ class OtherSoundFilterTest {
     @Test
     fun otherSoundLouderThanSnoringFiltered() {
         // 기침·TV 등: 다른 소리 점수가 Snoring보다 높음
-        val (confirmed, _) = run(Scores(snoring = 0.4f, speech = 0f, breathing = 0.2f, other = 0.7f))
+        val (confirmed, _) = run(Scores(snoring = 0.6f, speech = 0f, breathing = 0.2f, other = 0.7f))
         assertEquals(0, confirmed)
+    }
+
+    @Test
+    fun sensitivityLevels() {
+        // 숨소리 0.7, 코골이 0.6: 민감하게(차이 ≤0.15)는 코골이로 셈, 엄격하게(≤0.05)는 거름
+        val s = Scores(snoring = 0.6f, speech = 0f, breathing = 0.7f)
+        fun confirmed(level: Sensitivity): Int {
+            val p = DetectionPipeline({ s }, DetectorConfig.of(level))
+            p.reset(0)
+            return (p.push(bursts()).flatMap { it.outputs } + p.flush()).count { it is DetectorOutput.SnoreConfirmed }
+        }
+        assertEquals(10, confirmed(Sensitivity.HIGH))
+        assertEquals(10, confirmed(Sensitivity.NORMAL))
+        assertEquals(0, confirmed(Sensitivity.LOW))
     }
 
     @Test

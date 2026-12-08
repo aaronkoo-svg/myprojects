@@ -65,6 +65,25 @@ class NightRepository @Inject constructor(
         clipsDir.listFiles()?.filter { it.name !in known }?.forEach { it.delete() }
     }
 
+    /** 밤 기록 하나를 지웁니다(코골이·클립·태그 포함) */
+    suspend fun deleteNight(sessionId: Long) = withContext(Dispatchers.IO) {
+        dao.clipsOf(sessionId).forEach { clipFile(it).delete() }
+        dao.deleteSession(sessionId)
+    }
+
+    /**
+     * 1시간보다 짧은 밤은 기록에 남기지 않습니다. 기상 시각이 지나 더는 이어서 측정할 수 없는 것만 지웁니다
+     * (멈추기 → 다시 시작으로 이어질 수 있어서 그 전에는 두어요).
+     */
+    suspend fun purgeShortNights(nowMs: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
+        for (d in dao.finishedBefore(nowMs)) {
+            if (toNight(d, nowMs).summary.tooShort) {
+                d.clips.forEach { clipFile(it).delete() }
+                dao.deleteSession(d.session.id)
+            }
+        }
+    }
+
     suspend fun deleteAllClips() = withContext(Dispatchers.IO) {
         dao.deleteAllClips()
         clipsDir.listFiles()?.forEach { it.delete() }

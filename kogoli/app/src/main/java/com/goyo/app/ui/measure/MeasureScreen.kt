@@ -96,7 +96,15 @@ fun MeasureScreen(
         }
     }
     LaunchedEffect(status.phase) {
-        if (status.phase == MeasurePhase.FINISHED) onFinished(status.sessionId)
+        if (status.phase == MeasurePhase.FINISHED) {
+            if (status.finishedShort) {
+                // 1시간보다 짧은 밤은 기록에 남기지 않아요(어젯밤 기록을 덮지 않게)
+                android.widget.Toast.makeText(context, "1시간보다 짧아 기록하지 않았어요", android.widget.Toast.LENGTH_LONG).show()
+                onFinished(null)
+            } else {
+                onFinished(status.sessionId)
+            }
+        }
         if (status.phase == MeasurePhase.IDLE) onFinished(null)
     }
     val dimmed = now - lastTouch > DIM_AFTER_MS

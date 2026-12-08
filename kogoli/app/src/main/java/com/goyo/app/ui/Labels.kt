@@ -24,6 +24,12 @@ object Labels {
 
     fun dayShort(d: DayOfWeek): String = d.getDisplayName(TextStyle.SHORT, Locale.KOREAN)
 
+    fun sensitivity(s: com.goyo.detector.Sensitivity) = when (s) {
+        com.goyo.detector.Sensitivity.HIGH -> "민감하게"
+        com.goyo.detector.Sensitivity.NORMAL -> "보통"
+        com.goyo.detector.Sensitivity.LOW -> "엄격하게"
+    }
+
     fun intensity(i: Intensity) = when (i) {
         Intensity.LOW -> "약"
         Intensity.MID -> "중"

@@ -66,9 +66,10 @@ import com.goyo.app.ui.measure.findActivity
 import com.goyo.app.ui.onboarding.TimeDialog
 import com.goyo.app.ui.theme.GoyoColor
 import com.goyo.app.ui.theme.LocalGoyoType
+import com.goyo.detector.Sensitivity
 import java.time.DayOfWeek
 
-private enum class Dialog { BED, WAKE, MODE, REPEAT, RETENTION, DELETE, HOW, PRIVACY }
+private enum class Dialog { BED, WAKE, MODE, REPEAT, SENSITIVITY, RETENTION, DELETE, HOW, PRIVACY }
 
 /** 07 설정 + 광고 제거 바텀 시트 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +99,8 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Section("측정")
         Item("취침 · 기상 시간", "${settings.times.bed}~${settings.times.wake}") { dialog = Dialog.BED }
         Item("측정 방식", Labels.modeShort(settings.mode)) { dialog = Dialog.MODE }
-        Item("반복", Labels.repeat(settings.repeatDays)) { dialog = Dialog.REPEAT }
+        Item("취침 알림 요일", Labels.repeat(settings.repeatDays)) { dialog = Dialog.REPEAT }
+        Item("코골이 감도", Labels.sensitivity(settings.sensitivity)) { dialog = Dialog.SENSITIVITY }
         Section("녹음")
         Item("소리 보관 기간", if (settings.retentionDays == 0) "보관 안 함" else "${settings.retentionDays}일") { dialog = Dialog.RETENTION }
         Item("녹음 모두 지우기", null) { dialog = Dialog.DELETE }
@@ -135,6 +137,17 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
             listOf("3일" to 3, "7일" to 7, "보관 안 함" to 0),
             settings.retentionDays,
             { vm.setRetention(it); dialog = null },
+            { dialog = null },
+        )
+        Dialog.SENSITIVITY -> ChoiceDialog(
+            "코골이 감도",
+            listOf(
+                "민감하게 · 작은 코골이도 잡아요" to Sensitivity.HIGH,
+                "보통" to Sensitivity.NORMAL,
+                "엄격하게 · 숨소리를 덜 잡아요" to Sensitivity.LOW,
+            ),
+            settings.sensitivity,
+            { vm.setSensitivity(it); dialog = null },
             { dialog = null },
         )
         Dialog.REPEAT -> RepeatDialog(settings.repeatDays, { vm.setRepeat(it); dialog = null }, { dialog = null })

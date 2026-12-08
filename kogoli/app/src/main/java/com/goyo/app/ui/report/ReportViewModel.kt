@@ -11,7 +11,8 @@ import com.goyo.app.ui.Labels
 import com.goyo.app.ui.player.ClipPlayer
 import com.goyo.app.ui.player.PlayerState
 import com.goyo.app.util.Formats
-import com.goyo.detector.pickRepresentatives
+import com.goyo.app.data.SnoreEventEntity
+import com.goyo.app.report.Representatives
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,11 +22,18 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** 대표 소리 한 줄. 소리를 저장하지 못한 코골이도 순위에 넣고 이유를 보여 줍니다. */
+data class Rep(val event: SnoreEventEntity, val clip: ClipEntity?)
+
 data class ReportUi(
     val night: Night,
     /** 바로 앞 밤과의 점수 차(없으면 null) */
     val delta: Int?,
-    val representatives: List<ClipEntity>,
+    /** 바로 앞 밤이 어제인지(아니면 "지난 기록보다") */
+    val deltaFromYesterday: Boolean,
+    val representatives: List<Rep>,
+    /** 들을 수 있는 클립(파일이 남아 있고 코골이 아님 신고하지 않은 것) */
+    val playableClips: List<ClipEntity>,
     val tags: List<String>,
     val selectedTags: Set<String>,
 )
@@ -51,15 +59,20 @@ class ReportViewModel @Inject constructor(
             .maxByOrNull { it.session.startedAt }
         val score = night.summary.score
         val notSnore = detail.events.filter { it.notSnore }.map { it.id }.toSet()
-        val reps = if (night.summary.quiet) emptyList() else pickRepresentatives(
-            detail.clips.filter { it.eventId !in notSnore && repository.clipFile(it).exists() },
-            { it.intensity },
-            { it.peakDb },
-        )
+        val playable = detail.clips.filter { it.eventId !in notSnore && repository.clipFile(it).exists() }
+        val events = detail.events.filter { !it.notSnore }
+        // "가장 큰 소리"와 같은 기준(최대 음량)이라 가장 큰 소리가 항상 1위
+        val reps = Representatives.pick(events.map { Representatives.Item(it.id, it.startAt, it.peakDb) }).map { item ->
+            val e = events.first { it.id == item.eventId }
+            val minute = e.startAt / 60_000
+            Rep(e, playable.firstOrNull { it.eventId == e.id } ?: playable.firstOrNull { (it.startAt + 3_000) / 60_000 == minute })
+        }
         ReportUi(
             night = night,
             delta = if (score != null && previous?.summary?.score != null) score - previous.summary.score else null,
+            deltaFromYesterday = previous != null && previous.date == night.date.minusDays(1),
             representatives = reps,
+            playableClips = playable,
             tags = (Labels.DEFAULT_TAGS + custom.sorted()).distinct(),
             selectedTags = detail.tags.map { it.tag }.toSet(),
         )
@@ -81,8 +94,14 @@ class ReportViewModel @Inject constructor(
     fun play(clip: ClipEntity, dateLabel: String) =
         player.toggle(clip, "${Formats.clock(clip.startAt + 3_000)} · ${Labels.intensity(clip.intensity)}", dateLabel)
 
-    fun reportNotSnore(clip: ClipEntity) = viewModelScope.launch {
-        if (playerState.value.clip?.id == clip.id) player.stop()
-        repository.setNotSnore(clip.eventId, true)
+    fun reportNotSnore(rep: Rep) = viewModelScope.launch {
+        if (rep.clip != null && playerState.value.clip?.id == rep.clip.id) player.stop()
+        repository.setNotSnore(rep.event.id, true)
+    }
+
+    fun deleteNight(onDone: () -> Unit) = viewModelScope.launch {
+        if (playerState.value.clip?.sessionId == sessionId) player.stop()
+        repository.deleteNight(sessionId)
+        onDone()
     }
 }

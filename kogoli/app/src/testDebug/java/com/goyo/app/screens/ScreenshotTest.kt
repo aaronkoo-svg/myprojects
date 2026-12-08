@@ -112,9 +112,9 @@ class ScreenshotTest {
             if (back == 1) {
                 lastNightId = id
                 dao.addTag(NightTagEntity(id, "코막힘"))
-                listOf(-30f, -36f, -41f).forEachIndexed { i, db ->
+                listOf(-20f, -24f, -27f).forEachIndexed { i, db ->
                     val t = start + (200 + i * 70) * 60_000L
-                    val ev = dao.insertEvent(SnoreEventEntity(sessionId = id, startAt = t, endAt = t + 1_500, intensity = if (i == 0) Intensity.HIGH else Intensity.MID, peakDb = db, backgroundDb = -60f))
+                    val ev = dao.insertEvent(SnoreEventEntity(sessionId = id, startAt = t, endAt = t + 1_500, intensity = if (i == 0) Intensity.HIGH else Intensity.MID, peakDb = db, backgroundDb = -60f, clipStatus = com.goyo.app.data.ClipStatus.SAVED))
                     val f = File(repository.clipsDir, "clip-$id-$i.m4a").apply { writeText("x") }
                     dao.insertClip(ClipEntity(sessionId = id, eventId = ev, startAt = t - 3_000, durationMs = 10_000, fileName = f.name, intensity = if (i == 0) Intensity.HIGH else Intensity.MID, peakDb = db, createdAt = end))
                 }

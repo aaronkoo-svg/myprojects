@@ -32,7 +32,7 @@ class HomeViewModel @Inject constructor(
 
     /** 끝난 밤(최신순) */
     val nights: StateFlow<List<Night>?> = repository.finished(30)
-        .map { list -> list.map { NightRepository.toNight(it) } }
+        .map { list -> list.map { NightRepository.toNight(it) }.filter { !it.summary.tooShort } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun hasMic() = controller.hasMicPermission()
@@ -41,7 +41,19 @@ class HomeViewModel @Inject constructor(
         if (controller.startTonight()) onStarted()
     }
 
-    companion object {
+    companion object Wait {
+        /** 측정 시작까지 이보다 많이 남았으면 켜기 전에 한 번 묻습니다(마이크를 오래 켜 두게 되니까) */
+        const val CONFIRM_IF_WAIT_MIN = 120L
+
+        /** 지금 켜면 측정 시작(정한 시간부터: 취침 시각)까지 남은 분. 측정 시간 안이면 0 */
+        fun minutesUntilBed(now: java.time.LocalTime, bed: java.time.LocalTime, wake: java.time.LocalTime): Long {
+            if (com.goyo.app.ui.home.isWithin(now, bed, wake)) return 0
+            val diff = java.time.Duration.between(now, bed).toMinutes()
+            return if (diff < 0) diff + 24 * 60 else diff
+        }
+    }
+
+    object Week {
         /** 오늘까지 7일. 같은 날짜에 여러 밤이면 최신 것 */
         fun week(nights: List<Night>, today: LocalDate = LocalDate.now()): List<WeekDay> =
             (6 downTo 0).map { back ->

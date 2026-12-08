@@ -4,6 +4,9 @@ package com.goyo.detector
  * 감지 임계값을 모두 여기 모읍니다(PRD 5장). 모두 실측으로 조정할 초기값입니다.
  * 값을 바꾸면 docs/PRD.md 5장도 같이 고치세요.
  */
+/** 코골이 감도: HIGH(민감하게, 작은 코골이도) · NORMAL(보통) · LOW(엄격하게, 숨소리 오탐 적게) */
+enum class Sensitivity { HIGH, NORMAL, LOW }
+
 data class DetectorConfig(
     /** 입력: 16kHz 모노 */
     val sampleRate: Int = 16_000,
@@ -20,8 +23,8 @@ data class DetectorConfig(
     /** 배경을 잡기 위해 필요한 최소 창 수(약 5초) */
     val gateMinHistory: Int = 10,
 
-    /** Snoring 점수가 이 이상인 연속 창을 코골이 1회로 병합 */
-    val snoreThreshold: Float = 0.3f,
+    /** Snoring 점수가 이 이상인 연속 창을 코골이 1회로 병합(감도 "보통") */
+    val snoreThreshold: Float = 0.5f,
     /** Speech 점수가 이 이상이면 그 클립 폐기 */
     val speechThreshold: Float = 0.5f,
 
@@ -33,9 +36,9 @@ data class DetectorConfig(
     /**
      * 다른 소리 거르기 2: Breathing 점수가 Snoring보다 이만큼 넘게 높으면 숨소리로 보고 거름.
      * YAMNet에서 Snoring은 Breathing의 하위 분류라 코골이에도 Breathing 점수가 같이 높게 나옵니다.
-     * 그래서 "더 높으면 거름"이 아니라 차이로 봅니다. 0.15: 따로 떼어 둔 녹음에서 숨소리 오탐 0, 코골이 창 95% 유지
+     * 그래서 "더 높으면 거름"이 아니라 차이로 봅니다(감도 "보통" 0.1).
      */
-    val breathingMargin: Float = 0.15f,
+    val breathingMargin: Float = 0.1f,
 
     /** 30초 안에 3회 이상이면 코골이 구간 시작 */
     val triggerCount: Int = 3,
@@ -72,5 +75,15 @@ data class DetectorConfig(
         )
 
         val DEFAULT = DetectorConfig()
+
+        /**
+         * 감도별 설정. 실제 녹음(ESC-50)으로 만든 밤, 떼어 둔 녹음 기준 30초 칸 정밀도(재현율은 모두 100%):
+         * 민감하게 91.9%, 보통 95.3%, 엄격하게 98.1%. 엄격할수록 작은 코골이를 놓칠 수 있습니다.
+         */
+        fun of(sensitivity: Sensitivity): DetectorConfig = when (sensitivity) {
+            Sensitivity.HIGH -> DetectorConfig(snoreThreshold = 0.3f, breathingMargin = 0.15f, triggerCount = 3)
+            Sensitivity.NORMAL -> DEFAULT
+            Sensitivity.LOW -> DetectorConfig(snoreThreshold = 0.6f, breathingMargin = 0.05f, triggerCount = 4)
+        }
     }
 }

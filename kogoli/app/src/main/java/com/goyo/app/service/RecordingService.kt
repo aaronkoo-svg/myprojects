@@ -19,6 +19,7 @@ import com.goyo.app.audio.LevelMeter
 import com.goyo.app.audio.StreamRing
 import com.goyo.app.audio.YamnetClassifier
 import com.goyo.app.data.ClipEntity
+import com.goyo.app.data.ClipStatus
 import com.goyo.app.data.EndReason
 import com.goyo.app.data.InterruptionCause
 import com.goyo.app.data.InterruptionEntity
@@ -95,11 +96,11 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     @Volatile private var lastSilenced = false
 
     // 작업 스레드에서만 쓰는 값
-    private val config = DetectorConfig.DEFAULT
+    private var config = DetectorConfig.DEFAULT
     private var pipeline: DetectionPipeline? = null
     private var classifier: YamnetClassifier? = null
     private val streamRing = StreamRing(NightConfig.RING_SECONDS, NightConfig.SAMPLE_RATE)
-    private val clips = ClipCollector(streamRing, config)
+    private val clips = ClipCollector(streamRing, DetectorConfig.DEFAULT) // 클립 길이·확정 대기 시간은 감도와 무관
     private val clipJobs = mutableListOf<Job>()
     private val clipByMinute = HashMap<Long, ClipEntity>()
     private var retentionDays = 7
@@ -179,7 +180,19 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
 
     private suspend fun run(plan: NightPlan, initial: MeasureStatus, resumeSessionId: Long) {
         val now = System.currentTimeMillis()
-        retentionDays = settings.current().retentionDays
+        val st = settings.current()
+        retentionDays = st.retentionDays
+        config = DetectorConfig.of(st.sensitivity)
+        statusHolder.update {
+            it.copy(
+                debug = it.debug.copy(
+                    snoreThreshold = config.snoreThreshold,
+                    breathingMargin = config.breathingMargin,
+                    speechThreshold = config.speechThreshold,
+                    triggerCount = config.triggerCount,
+                ),
+            )
+        }
         val resumed = if (resumeSessionId != 0L) dao.session(resumeSessionId) else null
         if (resumed != null) {
             sessionId = resumed.id
@@ -335,7 +348,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             }
             streamRing.write(chunk, chunk.size)
             for (step in p.push(chunk)) handleStep(step)
-            for (ready in clips.poll()) saveClip(ready)
+            handlePoll(clips.poll())
         }
     }
 
@@ -408,6 +421,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                 intensity = e.intensity,
                 peakDb = e.peakDb,
                 backgroundDb = e.backgroundDb,
+                clipStatus = if (retentionDays <= 0) ClipStatus.OFF else ClipStatus.PENDING,
             ),
         )
         snoreCount++
@@ -431,23 +445,37 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         }
     }
 
-    private fun saveClip(r: ClipCollector.Ready) {
+    private suspend fun handlePoll(result: ClipCollector.PollResult) {
+        for (ready in result.ready) saveClip(ready)
+        for (d in result.dropped) {
+            if (d.eventId != 0L) dao.setClipStatus(d.eventId, if (d.speech) ClipStatus.SPEECH else ClipStatus.MISSED)
+        }
+    }
+
+    private suspend fun saveClip(r: ClipCollector.Ready) {
         if (retentionDays <= 0) return
         val dir = repository.clipsDir
         if (dir.usableSpace < NightConfig.MIN_FREE_BYTES) {
             if (!lowStorageLogged) log("저장 공간 부족: 클립 저장을 멈추고 점수는 계속 기록해요")
             lowStorageLogged = true
+            dao.setClipStatus(r.eventId, ClipStatus.LOW_STORAGE)
             return
         }
         val minute = r.event.startMs / 60_000
         val existing = clipByMinute[minute]
-        if (existing != null && existing.peakDb >= r.event.peakDb) return
+        if (existing != null && existing.peakDb >= r.event.peakDb) {
+            dao.setClipStatus(r.eventId, ClipStatus.LOUDER_KEPT)
+            return
+        }
         val file = File(dir, "clip-$sessionId-${r.event.startMs}.m4a")
         val job = lifecycleScope.launch(Dispatchers.IO) {
             val ok = runCatching { ClipEncoder.encode(r.pcm, NightConfig.SAMPLE_RATE, file) }
                 .onFailure { log("클립 저장 실패: $it") }
                 .isSuccess
-            if (!ok) return@launch
+            if (!ok) {
+                withContext(worker) { dao.setClipStatus(r.eventId, ClipStatus.MISSED) }
+                return@launch
+            }
             withContext(worker) {
                 val clip = ClipEntity(
                     sessionId = sessionId,
@@ -460,8 +488,10 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                     createdAt = System.currentTimeMillis(),
                 )
                 val id = dao.insertClip(clip)
+                dao.setClipStatus(r.eventId, ClipStatus.SAVED)
                 clipByMinute[minute]?.let { old ->
                     dao.deleteClip(old.id)
+                    dao.setClipStatus(old.eventId, ClipStatus.LOUDER_KEPT)
                     File(dir, old.fileName).delete()
                 }
                 clipByMinute[minute] = clip.copy(id = id)
@@ -512,8 +542,9 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         chunks.close()
         detectJob?.join()
         pipeline?.let { handleOutputs(it.flush()) }
-        for (ready in clips.poll()) saveClip(ready)
+        handlePoll(clips.poll())
         withTimeoutOrNull(15_000) { clipJobs.joinAll() }
+        if (sessionId != 0L) dao.markPendingClipsMissed(sessionId)
         classifier?.close()
 
         val status = statusHolder.status.value
@@ -524,13 +555,16 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             dao.markMeasuring(sessionId, dao.session(sessionId)?.startedAt ?: wall)
             dao.finish(sessionId, wall, reason)
         }
-        log("측정 끝 ($reason): 코골이 ${snoreCount}번, 끊김 ${interruptionCount}번")
-        statusHolder.set(status.copy(phase = MeasurePhase.FINISHED, levelDb = null, audioGap = false, levels = emptyList()))
+        val night = if (sessionId != 0L) dao.detailOnce(sessionId)?.let { NightRepository.toNight(it, wall) } else null
+        val short = night?.summary?.tooShort ?: true
+        log("측정 끝 ($reason): 코골이 ${snoreCount}번, 끊김 ${interruptionCount}번${if (short) ", 1시간보다 짧아 기록하지 않음" else ""}")
+        statusHolder.set(
+            status.copy(phase = MeasurePhase.FINISHED, levelDb = null, audioGap = false, levels = emptyList(), finishedShort = short),
+        )
 
         when (reason) {
-            EndReason.WAKE_TIME -> dao.detailOnce(sessionId)?.let {
-                NightNotifications.postMorning(this, NightRepository.toNight(it, wall))
-            }
+            // 1시간보다 짧은 밤은 기록에 남기지 않으니 아침 알림도 보내지 않습니다
+            EndReason.WAKE_TIME -> if (night != null && !short) NightNotifications.postMorning(this, night)
             EndReason.USER_STOP -> plan?.let { p ->
                 if (wall < p.wakeAt.toEpochMilli()) NightNotifications.postStopped(this, sessionId, p, mode)
             }

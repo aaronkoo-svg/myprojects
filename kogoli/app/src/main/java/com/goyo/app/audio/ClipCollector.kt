@@ -24,6 +24,11 @@ class ClipCollector(
     /** 저장할 준비가 된 클립 */
     data class Ready(val event: SnoreEvent, val eventId: Long, val startMs: Long, val pcm: ShortArray)
 
+    /** 확정됐지만 클립을 만들지 못한 코골이. [speech]면 말소리가 섞여서, 아니면 소리를 놓쳐서 */
+    data class Dropped(val eventId: Long, val speech: Boolean)
+
+    class PollResult(val ready: List<Ready>, val dropped: List<Dropped>)
+
     private val pending = ArrayList<Pending>()
     /** 최근 말소리 창(1분) */
     private val speechWindows = ArrayDeque<LongRange>()
@@ -46,10 +51,11 @@ class ClipCollector(
         p.eventId = eventId
     }
 
-    /** 오디오가 들어올 때마다. 저장할 클립 목록을 돌려줍니다. */
-    fun poll(): List<Ready> {
+    /** 오디오가 들어올 때마다. 저장할 클립과 만들지 못한 클립을 돌려줍니다. */
+    fun poll(): PollResult {
         val latest = ring.latestMs()
-        var ready: MutableList<Ready>? = null
+        val ready = mutableListOf<Ready>()
+        val dropped = mutableListOf<Dropped>()
         val it = pending.iterator()
         while (it.hasNext()) {
             val p = it.next()
@@ -57,6 +63,7 @@ class ClipCollector(
                 p.pcm = ring.extract(p.range.first, p.range.last + 1)
                 if (p.pcm == null) {
                     it.remove() // 링버퍼에서 이미 지나감
+                    if (p.confirmed) dropped += Dropped(p.eventId, speech = false)
                     continue
                 }
             }
@@ -64,14 +71,15 @@ class ClipCollector(
             if (p.confirmed && hasPcm && lastWindowEnd >= p.range.last) {
                 it.remove()
                 if (speechWindows.none { s -> s.first <= p.range.last && s.last >= p.range.first } && !p.event.speechInside) {
-                    if (ready == null) ready = mutableListOf()
                     ready += Ready(p.event, p.eventId, p.range.first, p.pcm!!)
+                } else {
+                    dropped += Dropped(p.eventId, speech = true)
                 }
             } else if (!p.confirmed && latest - p.event.endMs > config.triggerWindowMs + config.clipLengthMs) {
                 it.remove() // 확정되지 않음
             }
         }
-        return ready ?: emptyList()
+        return PollResult(ready, dropped)
     }
 
     fun clear() = pending.clear()

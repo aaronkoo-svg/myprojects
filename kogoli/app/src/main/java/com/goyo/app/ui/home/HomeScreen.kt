@@ -99,6 +99,7 @@ fun HomeScreen(
         notificationsOn = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
     }
+    var confirmEarly by remember { mutableStateOf<Long?>(null) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasMic = vm.hasMic()
     }
@@ -131,7 +132,24 @@ fun HomeScreen(
                             !notificationsOn -> "알림이 꺼져 있어요 · 직접 켜야 해요"
                             else -> "${Labels.repeat(s.repeatDays)} ${s.times.bed.minusMinutes(10)}쯤 알림 · 눌러서 시작"
                         }
-                        Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
+                        if (!notificationsOn && s.repeatDays.isNotEmpty()) {
+                            // 알림이 꺼져 있으면 눌러서 바로 켜러 가기
+                            Text(
+                                "$sub ›",
+                                style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                                color = GoyoColor.Black,
+                                modifier = Modifier
+                                    .clickable(role = Role.Button) {
+                                        context.startActivity(
+                                            android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+                                        )
+                                    }
+                                    .padding(vertical = 12.dp),
+                            )
+                        } else {
+                            Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
+                        }
                     }
                     SmallPill("바꾸기", onChangeSetup)
                 }
@@ -159,7 +177,10 @@ fun HomeScreen(
                 else -> {
                     // 주 버튼 옆에 같은 높이의 보조 버튼(측정 테스트 → 08 소리 확인)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton("측정 켜기", { vm.start(onOpenMeasure) }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
+                        PrimaryButton("측정 켜기", {
+                            val wait = HomeViewModel.minutesUntilBed(LocalTime.now(), s.times.bed, s.times.wake)
+                            if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(onOpenMeasure)
+                        }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
                         SecondaryButton("측정 테스트", onSoundCheck, height = 60.dp)
                     }
                     val inWindow = isWithin(LocalTime.now(), s.times.bed, s.times.wake)
@@ -192,12 +213,45 @@ fun HomeScreen(
                 } else {
                     LastNightRow(last) { onOpenReport(last.id) }
                     Spacer(Modifier.height(28.dp))
-                    WeekChart(HomeViewModel.week(list, today))
+                    WeekChart(HomeViewModel.Week.week(list, today))
                 }
                 Spacer(Modifier.height(24.dp))
             }
         }
     }
+    confirmEarly?.let { wait ->
+        EarlyStartDialog(
+            waitMinutes = wait,
+            bed = s.times.bed,
+            reminderOn = notificationsOn && s.repeatDays.isNotEmpty(),
+            onStart = { confirmEarly = null; vm.start(onOpenMeasure) },
+            onDismiss = { confirmEarly = null },
+        )
+    }
+}
+
+/** 측정 시작까지 오래 남았을 때 켜기 전에 확인 */
+@Composable
+private fun EarlyStartDialog(waitMinutes: Long, bed: LocalTime, reminderOn: Boolean, onStart: () -> Unit, onDismiss: () -> Unit) {
+    val type = LocalGoyoType.current
+    val h = waitMinutes / 60
+    val m = waitMinutes % 60
+    val wait = if (m == 0L) "${h}시간" else "${h}시간 ${m}분"
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { androidx.compose.material3.TextButton(onStart) { Text("지금 켜 두기", color = GoyoColor.Accent) } },
+        dismissButton = { androidx.compose.material3.TextButton(onDismiss) { Text(if (reminderOn) "알림 기다리기" else "취소", color = GoyoColor.Text2) } },
+        title = { Text("$bed 까지 ${wait} 남았어요", style = type.section, color = GoyoColor.Text) },
+        text = {
+            Text(
+                "지금 켜면 그때까지 마이크를 켜 둔 채 기다려요(저장은 하지 않아요)." +
+                    if (reminderOn) " ${bed.minusMinutes(10)}쯤 알림이 오니 그때 눌러도 돼요." else "",
+                style = type.body,
+                color = GoyoColor.Text2,
+            )
+        },
+        containerColor = GoyoColor.Surface,
+    )
 }
 
 @Composable

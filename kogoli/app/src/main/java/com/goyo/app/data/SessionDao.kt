@@ -69,6 +69,22 @@ interface SessionDao {
     @Query("SELECT COUNT(*) FROM snore_event WHERE sessionId = :sessionId AND notSnore = 0")
     suspend fun eventCount(sessionId: Long): Int
 
+    @Query("UPDATE snore_event SET clipStatus = :status WHERE id = :id")
+    suspend fun setClipStatus(id: Long, status: ClipStatus)
+
+    @Query("UPDATE snore_event SET clipStatus = 'MISSED' WHERE sessionId = :sessionId AND clipStatus = 'PENDING'")
+    suspend fun markPendingClipsMissed(sessionId: Long)
+
+    @Query("DELETE FROM session WHERE id = :id")
+    suspend fun deleteSession(id: Long)
+
+    @Query("SELECT * FROM clip WHERE sessionId = :sessionId")
+    suspend fun clipsOf(sessionId: Long): List<ClipEntity>
+
+    @Transaction
+    @Query("SELECT * FROM session WHERE endedAt IS NOT NULL AND wakeAt < :before")
+    suspend fun finishedBefore(before: Long): List<SessionDetail>
+
     @Query("UPDATE snore_event SET notSnore = :notSnore WHERE id = :id")
     suspend fun setNotSnore(id: Long, notSnore: Boolean)
 

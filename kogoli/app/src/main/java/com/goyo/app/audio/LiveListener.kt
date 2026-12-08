@@ -1,6 +1,7 @@
 package com.goyo.app.audio
 
 import android.content.Context
+import com.goyo.app.data.SettingsRepository
 import com.goyo.app.service.LevelBar
 import com.goyo.app.service.NightConfig
 import com.goyo.detector.DetectionPipeline
@@ -46,7 +47,10 @@ data class LiveState(
  * 밤 측정 서비스와 같은 감지기를 쓰지만 아무것도 저장하지 않습니다.
  * 앱 화면이 앞에 있을 때만 씁니다(포그라운드 서비스 없음).
  */
-class LiveListener @Inject constructor(@ApplicationContext private val context: Context) : AudioCapture.Listener {
+class LiveListener @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val settings: SettingsRepository,
+) : AudioCapture.Listener {
     private val _state = MutableStateFlow(LiveState())
     val state: StateFlow<LiveState> = _state.asStateFlow()
 
@@ -64,7 +68,7 @@ class LiveListener @Inject constructor(@ApplicationContext private val context: 
         chunks = Channel(Channel.UNLIMITED)
         _state.value = LiveState(running = true)
         job = s.launch {
-            val config = DetectorConfig.DEFAULT
+            val config = DetectorConfig.of(settings.current().sensitivity)
             val classifier: YamnetClassifier? = try {
                 YamnetClassifier.create(context, config)
             } catch (e: Throwable) {

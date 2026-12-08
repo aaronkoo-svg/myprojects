@@ -116,10 +116,10 @@ class RealNightEvalTest {
             val off = DetectorConfig(otherSoundClasses = emptyList(), breathingMargin = 1f)
             val r0 = list.map { evaluate(it, off) }.reduce(Result::plus)
             appendLine("거르기 없음: ${describe(r0)}")
-            for (m in listOf(1f, 0.3f, 0.2f, 0.15f, 0.1f)) {
-                val c = DetectorConfig(breathingMargin = m)
+            for (count in listOf(3, 4)) for (th in listOf(0.3f, 0.4f, 0.5f, 0.6f)) for (m in listOf(0.15f, 0.1f, 0.05f)) {
+                val c = DetectorConfig(snoreThreshold = th, breathingMargin = m, triggerCount = count)
                 val r = list.map { evaluate(it, c) }.reduce(Result::plus)
-                appendLine("다른 소리 거르기 + 숨소리 차이 ≤ $m: ${describe(r)}")
+                appendLine("코골이 ≥ $th, 숨소리 차이 ≤ $m, 30초 ${count}회: ${describe(r)}")
             }
         }
         println(report)

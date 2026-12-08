@@ -30,6 +30,23 @@ enum class InterruptionCause {
     USER_PAUSED,
 }
 
+/** 코골이 1회의 클립 저장 결과. 리포트에서 소리가 없는 이유를 보여 줄 때 씁니다. */
+enum class ClipStatus {
+    /** 아직 저장 전(측정 중) */
+    PENDING,
+    SAVED,
+    /** 클립 범위에 말소리가 섞여 저장하지 않음 */
+    SPEECH,
+    /** 같은 1분 안에 더 큰 소리를 저장함 */
+    LOUDER_KEPT,
+    /** 저장 공간 부족 */
+    LOW_STORAGE,
+    /** 설정에서 "보관 안 함" */
+    OFF,
+    /** 소리를 떠 두지 못함(측정 끝 직전 등) */
+    MISSED,
+}
+
 /** 측정 방식: 정한 시간부터 / 코골이가 들리면 */
 enum class MeasureMode { SCHEDULED, ON_SNORE }
 
@@ -81,6 +98,7 @@ data class SnoreEventEntity(
     val backgroundDb: Float,
     /** 사용자가 "코골이 아님"으로 신고 */
     val notSnore: Boolean = false,
+    val clipStatus: ClipStatus = ClipStatus.PENDING,
 )
 
 /** 저장한 코골이 클립(m4a, 앱 전용 폴더 clips/) */

@@ -47,6 +47,11 @@ data class DetectionDebug(
     val recent: List<DetectedSnore> = emptyList(),
     /** 코골이 구간 안인지(30초 안에 3회 이상) */
     val inSection: Boolean = false,
+    /** 지금 쓰는 감도의 기준값 */
+    val snoreThreshold: Float = com.goyo.detector.DetectorConfig.DEFAULT.snoreThreshold,
+    val breathingMargin: Float = com.goyo.detector.DetectorConfig.DEFAULT.breathingMargin,
+    val speechThreshold: Float = com.goyo.detector.DetectorConfig.DEFAULT.speechThreshold,
+    val triggerCount: Int = com.goyo.detector.DetectorConfig.DEFAULT.triggerCount,
 )
 
 /** 측정 화면 소리 레벨 막대 하나 */
@@ -74,6 +79,8 @@ data class MeasureStatus(
     val classifierReady: Boolean = true,
     /** 개발용 시험 화면에서 보는 감지 정보 */
     val debug: DetectionDebug = DetectionDebug(),
+    /** 끝난 밤이 1시간보다 짧아 기록에 남기지 않음 */
+    val finishedShort: Boolean = false,
 ) {
     val noisy: Boolean get() = (backgroundDb ?: -100f) > NightConfig.NOISY_BACKGROUND_DB
 }

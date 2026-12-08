@@ -40,10 +40,10 @@ class ClipCollectorTest {
         feed(ring, 12)
         c.onCandidate(event)
         c.onConfirmed(event, eventId = 7)
-        assertTrue(c.poll().isEmpty()) // 아직 클립 끝(17초)까지 소리가 없음
+        assertTrue(c.poll().ready.isEmpty()) // 아직 클립 끝(17초)까지 소리가 없음
         feed(ring, 6)
         c.onWindow(window(17_200))
-        val ready = c.poll()
+        val ready = c.poll().ready
         assertEquals(1, ready.size)
         assertEquals(7L, ready[0].eventId)
         assertEquals(7_000L, ready[0].startMs)
@@ -60,7 +60,9 @@ class ClipCollectorTest {
         feed(ring, 6)
         c.onConfirmed(event, 1)
         c.onWindow(window(17_200))
-        assertTrue(c.poll().isEmpty())
+        val r = c.poll()
+        assertTrue(r.ready.isEmpty())
+        assertEquals(listOf(ClipCollector.Dropped(1, speech = true)), r.dropped)
     }
 
     @Test
@@ -74,7 +76,7 @@ class ClipCollectorTest {
         c.poll() // 이때 소리를 떠 둠
         feed(ring, 20) // 링버퍼에서는 이미 지나감
         c.onConfirmed(event, 3)
-        val ready = c.poll()
+        val ready = c.poll().ready
         assertNotNull(ready.singleOrNull())
     }
 }
