@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
@@ -119,11 +118,11 @@ private fun ScoreBars(nights: List<Night>, average: Int, best: Night?) {
             val score = night.summary.score ?: 0
             val hot = night.id == latest?.id || night.id == best?.id
             val top = y(maxOf(score, 4))
-            drawRoundRect(
+            // 모서리 둥글림 없이 각진 막대
+            drawRect(
                 if (hot) GoyoColor.Accent else GoyoColor.Accent35,
                 Offset(i * slot + (slot - bw) / 2, top),
                 Size(bw, size.height - top),
-                CornerRadius(2.dp.toPx()),
             )
         }
         val ay = y(average)
