@@ -227,7 +227,7 @@ fun MeasureScreen(
 internal enum class SecondsStyle { TEXT, HAND, FILL }
 
 @Composable
-internal fun ClockRing(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.TEXT) {
+internal fun ClockRing(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.FILL) {
     val type = LocalGoyoType.current
     val dotColor = if (measuring) GoyoColor.Accent else GoyoColor.Text2
     val dimDot = dotColor.copy(alpha = 0.28f)
