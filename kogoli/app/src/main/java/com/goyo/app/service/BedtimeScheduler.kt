@@ -70,8 +70,28 @@ object BedtimeScheduler {
         val pi = pending(context)
         am.cancel(pi)
         if (!settings.onboardingDone) return
-        val r = nextReminder(now, settings.times.bed, settings.repeatDays, settings.lastBedtimeReminder) ?: return
+        val r = nextReminder(now, settings.times.bed, settings.repeatDays, settings.lastBedtimeReminder)
+        if (r == null) {
+            log(context, "예약 없음(반복 요일 없음)")
+            return
+        }
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.triggerAtMs, pi)
+        log(context, "다음 알림 예약: ${com.goyo.app.util.Formats.stamp(r.triggerAtMs)} (취침 ${com.goyo.app.util.Formats.stamp(r.bedAt.toInstant().toEpochMilli())})")
+    }
+
+    /** 다음 알림 시각(개발용 화면). 없으면 null */
+    fun nextTriggerAt(settings: Settings, now: ZonedDateTime = ZonedDateTime.now()): Long? =
+        if (!settings.onboardingDone) null
+        else nextReminder(now, settings.times.bed, settings.repeatDays, settings.lastBedtimeReminder)?.triggerAtMs
+
+    const val LOG_FILE = "reminders.log"
+
+    /** 취침 알림이 제대로 오는지 실기기에서 확인할 수 있게 남기는 기록(files/logs/reminders.log) */
+    fun log(context: Context, message: String) {
+        runCatching {
+            val dir = java.io.File(context.filesDir, "logs").apply { mkdirs() }
+            java.io.File(dir, LOG_FILE).appendText("${com.goyo.app.util.Formats.stamp(System.currentTimeMillis())} $message\n")
+        }
     }
 
     private fun pending(context: Context): PendingIntent = PendingIntent.getBroadcast(
@@ -97,7 +117,16 @@ class BedtimeReceiver : BroadcastReceiver() {
                 val target = BedtimeScheduler.targetOfFire(now, s.times.bed, s.repeatDays)
                 if (target != null) {
                     settings.setLastBedtimeReminder(target.toInstant().toEpochMilli())
-                    if (!status.status.value.phase.isRunning) NightNotifications.postBedtime(context)
+                    when {
+                        status.status.value.phase.isRunning -> BedtimeScheduler.log(context, "알람 울림: 이미 측정 중이라 알림 생략")
+                        !NightNotifications.bedtimeAllowed(context) -> BedtimeScheduler.log(context, "알람 울림: 알림이 꺼져 있어 못 보냄")
+                        else -> {
+                            NightNotifications.postBedtime(context)
+                            BedtimeScheduler.log(context, "알람 울림: 취침 알림 보냄")
+                        }
+                    }
+                } else {
+                    BedtimeScheduler.log(context, "알람 울림: 취침 시각과 너무 떨어져(30분 넘게 늦음 등) 알림 생략")
                 }
                 // 다음 회차(이번 밤은 위에서 저장해 건너뜀)
                 BedtimeScheduler.schedule(context, settings.current(), now)

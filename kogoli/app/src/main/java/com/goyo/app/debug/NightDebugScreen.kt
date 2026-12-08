@@ -149,6 +149,11 @@ fun NightDebugScreen(vm: NightDebugViewModel = hiltViewModel()) {
             SecondaryButton("빠른 시험: 지금 시작, 2분 뒤 자동 종료") { requestAndStart(2) }
             SecondaryButton("감지 시험: 지금 시작, 30분 뒤 자동 종료") { requestAndStart(3) }
         }
+        Text("취침 알림", style = type.section, color = GoyoColor.Text)
+        val reminder by vm.reminder.collectAsStateWithLifecycle()
+        LaunchedEffect(Unit) { vm.refreshReminder() }
+        Text(reminder, style = type.caption, color = GoyoColor.Text2)
+        SecondaryButton("취침 알림 지금 보내 보기") { vm.sendTestReminder() }
         val adStatus by vm.adStatus.collectAsStateWithLifecycle()
         Text("광고 상태: $adStatus", style = type.caption, color = GoyoColor.Text2)
         SecondaryButton("절전 예외 설정 열기") {

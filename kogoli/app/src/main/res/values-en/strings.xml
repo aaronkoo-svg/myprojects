@@ -14,7 +14,7 @@
     <string name="notif_action_restart">Resume</string>
     <string name="notif_chip">Measuring %1$s</string>
     <string name="notif_bedtime_title">Time to measure</string>
-    <string name="notif_bedtime_text">Tap to start</string>
+    <string name="notif_bedtime_text">Tap to open the app and start measuring</string>
     <string name="notif_morning_title">Last night: %1$d</string>
     <string name="notif_morning_text">%1$d min of snoring · Tap to listen</string>
     <string name="notif_morning_quiet_text">It was a quiet night</string>

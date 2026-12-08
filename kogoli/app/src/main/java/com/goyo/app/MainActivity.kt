@@ -82,7 +82,8 @@ class MainActivity : ComponentActivity(), RootHost {
     }
 
     private fun parse(intent: Intent?): LaunchAction? = when (intent?.action) {
-        ACTION_START_TONIGHT -> LaunchAction.StartTonight
+        // 취침 알림: 바로 켜지 않고 홈으로([측정 시작]을 누르면 광고 뒤 측정)
+        ACTION_START_TONIGHT -> LaunchAction.OpenHome
         ACTION_RESTART -> LaunchAction.Restart(
             intent.getLongExtra(EXTRA_SESSION_ID, 0),
             intent.getLongExtra(EXTRA_BED_AT, 0),
@@ -99,7 +100,6 @@ class MainActivity : ComponentActivity(), RootHost {
 
     override suspend fun onboardingDone(): Boolean = settings.current().onboardingDone
 
-    override suspend fun startTonight(): Boolean = controller.startTonight()
 
     override fun resume(action: LaunchAction.Restart): Boolean = controller.resume(
         action.sessionId,

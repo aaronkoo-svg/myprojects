@@ -74,4 +74,29 @@ class NightDebugViewModel @Inject constructor(
     }
 
     fun logFile(name: String) = logs.file(name)
+
+    // ---- 취침 알림 확인 ----
+    private val _reminder = MutableStateFlow("")
+    /** 다음 알림 시각, 알림 허용 여부, 최근 기록 */
+    val reminder: StateFlow<String> = _reminder.asStateFlow()
+
+    fun refreshReminder() = viewModelScope.launch {
+        val s = settings.current()
+        val next = com.goyo.app.service.BedtimeScheduler.nextTriggerAt(s)
+        val allowed = com.goyo.app.service.NightNotifications.bedtimeAllowed(app)
+        val tail = withContext(Dispatchers.IO) { logs.tail(com.goyo.app.service.BedtimeScheduler.LOG_FILE, 12) }
+        _reminder.value = buildString {
+            appendLine("다음 알림: ${next?.let { com.goyo.app.util.Formats.stamp(it) } ?: "없음"}")
+            appendLine("알림 허용: ${if (allowed) "켜짐" else "꺼짐(권한·앱 알림·취침 알림 채널 확인)"}")
+            appendLine("마지막으로 알린 취침 시각: ${if (s.lastBedtimeReminder > 0) com.goyo.app.util.Formats.stamp(s.lastBedtimeReminder) else "없음"}")
+            append(if (tail.isBlank()) "기록 없음" else tail)
+        }
+    }
+
+    /** 취침 알림을 지금 한 번 보내 보기(누르면 홈으로 가는지 확인) */
+    fun sendTestReminder() {
+        com.goyo.app.service.NightNotifications.postBedtime(app)
+        com.goyo.app.service.BedtimeScheduler.log(app, "시험 알림 보냄(개발용 화면)")
+        refreshReminder()
+    }
 }

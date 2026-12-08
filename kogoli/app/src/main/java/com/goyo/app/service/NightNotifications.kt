@@ -150,6 +150,15 @@ object NightNotifications {
         }
     }
 
+    /** 취침 알림을 보낼 수 있는지: 권한, 앱 알림, 취침 알림 채널 모두 켜져 있어야 함 */
+    fun bedtimeAllowed(context: Context): Boolean {
+        if (!canNotify(context)) return false
+        val nm = androidx.core.app.NotificationManagerCompat.from(context)
+        if (!nm.areNotificationsEnabled()) return false
+        val ch = nm.getNotificationChannelCompat(CHANNEL_BEDTIME)
+        return ch == null || ch.importance != androidx.core.app.NotificationManagerCompat.IMPORTANCE_NONE
+    }
+
     private fun canNotify(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED

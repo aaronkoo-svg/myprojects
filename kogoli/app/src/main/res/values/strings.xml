@@ -17,7 +17,7 @@
     <string name="notif_action_restart">다시 시작</string>
     <string name="notif_chip">측정 중 %1$s</string>
     <string name="notif_bedtime_title">측정할 시간이에요</string>
-    <string name="notif_bedtime_text">눌러서 시작</string>
+    <string name="notif_bedtime_text">눌러서 앱을 열고 측정을 시작하세요</string>
     <string name="notif_morning_title">어젯밤 %1$d점</string>
     <string name="notif_morning_text">코골이 %1$d분 · 눌러서 들어보기</string>
     <string name="notif_morning_quiet_text">조용한 밤이었어요</string>

@@ -65,7 +65,6 @@ import kotlinx.coroutines.delay
 
 /** 알림·시스템에서 들어온 요청 */
 sealed interface LaunchAction {
-    data object StartTonight : LaunchAction
     data class Restart(val sessionId: Long, val bedAt: Long, val wakeAt: Long, val mode: String) : LaunchAction
     data class OpenReport(val sessionId: Long) : LaunchAction
     data object OpenMeasure : LaunchAction
@@ -91,8 +90,6 @@ object Routes {
 /** 루트가 활동(Activity)에 부탁하는 일 */
 interface RootHost {
     suspend fun onboardingDone(): Boolean
-    /** 측정 시작(알림에서). 성공하면 true */
-    suspend fun startTonight(): Boolean
     fun resume(action: LaunchAction.Restart): Boolean
 }
 
@@ -129,8 +126,6 @@ fun GoyoRoot(
             return@LaunchedEffect
         }
         when (a) {
-            // 취침 알림: 광고 없이 바로 측정 화면(밤에는 광고를 띄우지 않음)
-            LaunchAction.StartTonight -> if (host.startTonight()) nav.navigateSingle(Routes.MEASURE)
             is LaunchAction.Restart -> if (host.resume(a)) nav.navigateSingle(Routes.MEASURE)
             is LaunchAction.OpenReport -> nav.navigateSingle(Routes.report(a.sessionId))
             LaunchAction.OpenMeasure -> nav.navigateSingle(Routes.MEASURE)
