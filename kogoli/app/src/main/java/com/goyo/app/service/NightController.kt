@@ -22,7 +22,7 @@ class NightController @Inject constructor(
     fun hasMicPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    /** 오늘 밤 측정 켜기. 마이크 권한이 없으면 false */
+    /** 오늘 밤 측정 시작. 마이크 권한이 없으면 false */
     suspend fun startTonight(): Boolean {
         if (!hasMicPermission()) return false
         if (status.status.value.phase.isRunning) return true

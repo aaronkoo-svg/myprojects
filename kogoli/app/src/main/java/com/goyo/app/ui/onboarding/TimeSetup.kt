@@ -60,7 +60,7 @@ fun TimeAndModeSetup(
     }
     // 매일 밤 한 번 켜야 한다는 걸 처음부터
     Text(
-        "매일 밤 한 번 [측정 켜기]를 누르거나, 취침 10분 전 알림을 눌러 주세요.",
+        "매일 밤 한 번 [측정 시작]을 누르거나, 취침 10분 전 알림을 눌러 주세요.",
         style = type.bodySmall,
         color = GoyoColor.Text2,
         modifier = Modifier.padding(top = 10.dp),

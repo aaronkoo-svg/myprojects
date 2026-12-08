@@ -188,11 +188,9 @@ fun HomeScreen(
                     Hint("마이크를 허용해야 코골이를 들을 수 있어요", null)
                 }
                 else -> {
-                    val inWindow = isWithin((nowOverride ?: LocalTime.now()), s.times.bed, s.times.wake)
                     // 주 버튼 옆에 같은 높이의 보조 버튼(측정 테스트 → 08 소리 확인)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // 측정 시간(취침~기상) 밖이면 "미리 시작"
-                        PrimaryButton(if (inWindow) "측정 켜기" else "측정 미리 시작", {
+                        PrimaryButton("측정 시작", {
                             val wait = HomeViewModel.minutesUntilBed((nowOverride ?: LocalTime.now()), s.times.bed, s.times.wake)
                             if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(context.findActivity(), onOpenMeasure)
                         }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)

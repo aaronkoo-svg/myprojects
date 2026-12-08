@@ -297,22 +297,6 @@ class ScreenshotTest {
     @Test fun dailyRecording() = daily("daily-3-recording", LocalTime.of(1, 0), MeasurePhase.MEASURING)
     @Test fun dailyMorning() = daily("daily-4-morning", LocalTime.of(8, 0), null)
 
-    @Test
-    @Config(qualifiers = "w390dp-h560dp-xhdpi")
-    fun buttonWording() = shoot("button-wording") {
-        androidx.compose.foundation.layout.Column(
-            androidx.compose.ui.Modifier.background(com.goyo.app.ui.theme.GoyoColor.Black).padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(18.dp),
-        ) {
-            for (label in listOf("측정 미리 시작", "미리 켜 두기", "지금 켜 두기", "오늘 밤 켜 두기", "측정 켜 두기")) {
-                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    com.goyo.app.ui.components.PrimaryButton(label, {}, androidx.compose.ui.Modifier.weight(1f), leadingIcon = com.goyo.app.ui.components.GoyoIcon.PLAY)
-                    com.goyo.app.ui.components.SecondaryButton("측정 테스트", {}, height = 60.dp)
-                }
-            }
-        }
-    }
-
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {

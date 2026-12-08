@@ -37,7 +37,7 @@ class NightDebugViewModel @Inject constructor(
     private val logs: NightLogStore,
     ads: com.goyo.app.ads.AdsManager,
 ) : ViewModel() {
-    /** 광고 상태(측정 켜기 광고가 왜 안 뜨는지 확인용) */
+    /** 광고 상태(측정 시작 광고가 왜 안 뜨는지 확인용) */
     val adStatus: StateFlow<String> = ads.status
 
     val status: StateFlow<MeasureStatus> = statusHolder.status

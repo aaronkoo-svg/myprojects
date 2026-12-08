@@ -74,7 +74,7 @@ class AdsManager @Inject constructor(
         )
     }
 
-    // ---- [측정 켜기] 전면 광고 ----
+    // ---- [측정 시작] 전면 광고 ----
     private var interstitial: InterstitialAd? = null
     private var interstitialLoading = false
 
@@ -90,7 +90,7 @@ class AdsManager @Inject constructor(
     private fun loadInterstitial() {
         if (interstitial != null || interstitialLoading) return
         interstitialLoading = true
-        note("측정 켜기 광고 불러오는 중")
+        note("측정 시작 광고 불러오는 중")
         InterstitialAd.load(
             context,
             BuildConfig.ADMOB_INTERSTITIAL_UNIT,
@@ -99,12 +99,12 @@ class AdsManager @Inject constructor(
                 override fun onAdLoaded(ad: InterstitialAd) {
                     interstitial = ad
                     interstitialLoading = false
-                    note("측정 켜기 광고 준비됨")
+                    note("측정 시작 광고 준비됨")
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     interstitialLoading = false
-                    note("측정 켜기 광고 불러오기 실패: ${error.code} ${error.message}")
+                    note("측정 시작 광고 불러오기 실패: ${error.code} ${error.message}")
                 }
             },
         )
@@ -119,7 +119,7 @@ class AdsManager @Inject constructor(
     }
 
     /**
-     * [측정 켜기]를 누른 뒤(측정은 이미 켜진 상태) 전면 광고. 광고가 준비 안 됐거나 광고 제거를 샀으면 바로 [onDone].
+     * [측정 시작]을 누른 뒤(측정은 이미 켜진 상태) 전면 광고. 광고가 준비 안 됐거나 광고 제거를 샀으면 바로 [onDone].
      */
     fun showOnMeasureStart(activity: Activity, onDone: () -> Unit) {
         scope.launch {
@@ -138,7 +138,7 @@ class AdsManager @Inject constructor(
             }
             val ad = interstitial
             if (showing || ad == null) {
-                note(if (showing) "다른 광고가 떠 있어 건너뜀" else "측정 켜기 광고가 준비되지 않아 건너뜀")
+                note(if (showing) "다른 광고가 떠 있어 건너뜀" else "측정 시작 광고가 준비되지 않아 건너뜀")
                 loadInterstitial()
                 onDone()
                 return@launch
@@ -148,7 +148,7 @@ class AdsManager @Inject constructor(
             ad.fullScreenContentCallback = object : FullScreenContentCallback() {
                 override fun onAdDismissedFullScreenContent() = done()
                 override fun onAdFailedToShowFullScreenContent(error: AdError) {
-                    note("측정 켜기 광고 보여 주기 실패: ${error.code} ${error.message}")
+                    note("측정 시작 광고 보여 주기 실패: ${error.code} ${error.message}")
                     done()
                 }
                 private fun done() {
@@ -158,7 +158,7 @@ class AdsManager @Inject constructor(
                 }
             }
             settings.setLastAdShownAt(System.currentTimeMillis())
-            note("측정 켜기 광고 보여 줌")
+            note("측정 시작 광고 보여 줌")
             ad.show(activity)
         }
     }

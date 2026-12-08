@@ -41,7 +41,7 @@ class HomeViewModel @Inject constructor(
 
     fun hasMic() = controller.hasMicPermission()
 
-    /** 측정을 켜고, [측정 켜기] 광고를 보여 준 뒤 측정 화면으로 */
+    /** 측정을 켜고, [측정 시작] 광고를 보여 준 뒤 측정 화면으로 */
     fun start(activity: android.app.Activity?, onStarted: () -> Unit) = viewModelScope.launch {
         if (!controller.startTonight()) return@launch
         if (activity == null) onStarted() else ads.showOnMeasureStart(activity, onStarted)

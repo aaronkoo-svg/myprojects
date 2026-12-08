@@ -23,7 +23,7 @@ Kotlin, Jetpack Compose(Material 3 위에 커스텀 테마), MVVM, Coroutines·F
 - `service`: 마이크 포그라운드 서비스(IDLE → STANDBY → MEASURING → SNORING → FINISHED), 진행 중 알림, 기상 시각 종료
 - `data`: Room(Session, Interruption(끊긴 구간), SnoreEvent, Clip, NightTag), DataStore(설정)
 - `ui`: 화면별 Compose. 공통 컴포넌트(주 버튼, 칩, 작은 커버, 망점 그림, 표지판 경고, 하단 탭)
-- `ads`: [측정 켜기] 전면 광고(언제든), 앱 오프닝 광고(낮에만, 2시간 간격), 리포트 카드 광고, 광고 제거 결제
+- `ads`: [측정 시작] 전면 광고(언제든), 앱 오프닝 광고(낮에만, 2시간 간격), 리포트 카드 광고, 광고 제거 결제
 - `tools/train`: 사용자 라벨(학습 데이터 보내기 zip)로 코골이 분류기 학습. 지금 규칙보다 나을 때만 `assets/snore_model.txt`로
 
 ## 만드는 순서
@@ -55,7 +55,7 @@ Kotlin, Jetpack Compose(Material 3 위에 커스텀 테마), MVVM, Coroutines·F
 - 말소리가 감지된 클립 저장 금지
 - 정확한 알람 권한(SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM) 선언 금지
 - "무호흡", "치료", "진단" 같은 의료 표현을 앱 문구에 쓰지 않기
-- 측정 화면이 떠 있는 동안 광고 띄우지 않기. 밤(21시~6시)에는 [측정 켜기]를 누를 때 말고는 광고 없음
+- 측정 화면이 떠 있는 동안 광고 띄우지 않기. 밤(21시~6시)에는 [측정 시작]을 누를 때 말고는 광고 없음
 
 ## 작업 방식
 

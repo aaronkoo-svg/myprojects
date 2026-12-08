@@ -93,7 +93,7 @@ object Routes {
 /** 루트가 활동(Activity)에 부탁하는 일 */
 interface RootHost {
     suspend fun onboardingDone(): Boolean
-    /** 측정 켜기(알림에서). 성공하면 true */
+    /** 측정 시작(알림에서). 성공하면 true */
     suspend fun startTonight(): Boolean
     fun resume(action: LaunchAction.Restart): Boolean
     /** 앱 오프닝 광고(규칙에 맞을 때만). 끝나면 onDone */
