@@ -279,6 +279,21 @@ class ScreenshotTest {
         shoot("02-home-early", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
     }
 
+    private fun daily(name: String, time: LocalTime, phase: MeasurePhase?) {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        if (phase != null) {
+            val now = System.currentTimeMillis()
+            status.set(MeasureStatus(phase = phase, bedAt = now + 3_600_000, wakeAt = now + 8 * 3_600_000))
+        }
+        shoot(name, waitForText = "이번 주") { HomeScreen({}, {}, {}, dailyStatus = true, nowOverride = time) }
+    }
+
+    @Test fun dailyNotYet() = daily("daily-1-not-yet", LocalTime.of(21, 0), null)
+    @Test fun dailyArmed() = daily("daily-2-armed", LocalTime.of(22, 30), MeasurePhase.STANDBY)
+    @Test fun dailyRecording() = daily("daily-3-recording", LocalTime.of(1, 0), MeasurePhase.MEASURING)
+    @Test fun dailyDone() = daily("daily-4-done", LocalTime.of(8, 0), null)
+
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {
