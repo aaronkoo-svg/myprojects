@@ -269,13 +269,14 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
         )
         // 그날 파형 + 망점 그림 + 큰 소리 순서 번호
         val repBins = reps.mapIndexed { i, r -> i + 1 to bins.indexOfFirst { b -> r.event.startAt in b.startMs until b.endMs } }
-        Box(Modifier.fillMaxWidth().height(230.dp).semantics { contentDescription = "밤 파형과 커버 그림" }) {
+        Box(Modifier.fillMaxWidth().height(COVER_HEIGHT).semantics { contentDescription = "밤 파형과 커버 그림" }) {
             Canvas(Modifier.fillMaxSize()) {
                 val art = if (s.score != null) nightArtFor(s.score).toShape() else ArtShape.CLOUD
                 val artW = size.width * 0.27f
                 drawHalftone(art, Rect(Offset(size.width / 2 - artW / 2, 10.dp.toPx()), Size(artW, artW)))
                 val baseY = size.height - 12.dp.toPx()
-                val maxH = size.height * 0.36f
+                // 아래 타임라인에 자세한 그래프가 있으니 커버 파형은 대략적인 흐름만(낮게)
+                val maxH = COVER_WAVE_MAX.toPx()
                 val w = size.width / bins.size
                 bins.forEachIndexed { i, b ->
                     val h = barHeight(b) * maxH
@@ -292,7 +293,7 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
                         color = GoyoColor.Black,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(bottom = (12 + h * 83 + 4).dp)
+                            .padding(bottom = 12.dp + COVER_WAVE_MAX * h + 2.dp)
                             .padding(start = 0.dp)
                             .fractionalOffset(frac),
                     )
@@ -301,6 +302,9 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
         }
     }
 }
+
+private val COVER_HEIGHT = 186.dp
+private val COVER_WAVE_MAX = 34.dp
 
 private fun barHeight(b: NightCalc.Bin): Float = when (b.intensity) {
     null -> 0.06f + ((b.startMs / 60_000) % 3) * 0.02f
