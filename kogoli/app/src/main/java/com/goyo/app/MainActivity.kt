@@ -24,7 +24,6 @@ import com.goyo.app.ui.player.ClipPlayer
 import com.goyo.app.ui.theme.GoyoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import java.time.LocalTime
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -74,10 +73,9 @@ class MainActivity : ComponentActivity(), RootHost {
     override fun onResume() {
         super.onResume()
         com.goyo.app.util.Formats.use24h = android.text.format.DateFormat.is24HourFormat(this)
-        // 밤(21시~6시)에는 화면 밝기를 낮춥니다(PRD 10장). 측정 화면은 따로 더 어둡게 합니다.
-        val h = LocalTime.now().hour
+        // 앱 화면 밝기는 폰 설정 그대로(밤에 앱 전체를 어둡게 하면 고장처럼 보임). 측정 화면만 10초 뒤 어둡게 합니다.
         val lp = window.attributes
-        lp.screenBrightness = if (h >= 21 || h < 6) 0.25f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         window.attributes = lp
     }
 
