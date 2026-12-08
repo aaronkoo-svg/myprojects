@@ -1,5 +1,7 @@
 package com.goyo.app.ui.onboarding
 
+import androidx.compose.ui.res.stringResource
+import com.goyo.app.R
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -65,9 +67,9 @@ fun SplashScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AppMark(124.dp)
             Spacer(Modifier.height(28.dp))
-            Text("고요", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.1f), color = GoyoColor.Black)
+            Text(stringResource(R.string.app_name), style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.1f), color = GoyoColor.Black)
             Spacer(Modifier.height(12.dp))
-            Text("AI가 코골이만 골라 기록해요", style = type.section, color = GoyoColor.Black)
+            Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.splash_tagline), style = type.section, color = GoyoColor.Black)
         }
     }
 }
@@ -121,12 +123,12 @@ private fun IntroStep(onNext: () -> Unit) {
                     val c = size.width * 0.30f
                     drawHalftone(ArtShape.STORM, Rect(Offset(size.width * 0.64f, 30.dp.toPx()), Size(c, c * 1.1f)))
                 }
-                Label(1, "잠들면", Modifier.align(Alignment.TopStart).offset(x = 170.dp, y = 6.dp))
-                DiamondSign("코골이", "주의", Modifier.align(Alignment.BottomStart).offset(x = 8.dp, y = (-4).dp), size = 116.dp)
-                Label(2, "코골이만 기록", Modifier.align(Alignment.BottomStart).offset(x = 140.dp, y = (-10).dp))
-                Label(3, "아침에 확인", Modifier.align(Alignment.BottomEnd).offset(y = (-70).dp), end = true)
+                Label(1, stringResource(R.string.intro_label_sleep), Modifier.align(Alignment.TopStart).offset(x = 170.dp, y = 6.dp))
+                DiamondSign(stringResource(R.string.intro_sign_1), stringResource(R.string.intro_sign_2), Modifier.align(Alignment.BottomStart).offset(x = 8.dp, y = (-4).dp), size = 116.dp)
+                Label(2, stringResource(R.string.intro_label_record), Modifier.align(Alignment.BottomStart).offset(x = 140.dp, y = (-10).dp))
+                Label(3, stringResource(R.string.intro_label_morning), Modifier.align(Alignment.BottomEnd).offset(y = (-70).dp), end = true)
             }
-            Text("하룻밤을\n한 장으로", style = type.displayTitle, color = GoyoColor.Black, modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp))
+            Text(stringResource(R.string.intro_title), style = type.displayTitle, color = GoyoColor.Black, modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp))
         }
         Column(
             Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().padding(ScreenPadding),
@@ -134,15 +136,15 @@ private fun IntroStep(onNext: () -> Unit) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                "폰을 머리맡에 두면\n코골이만 골라 기록해요",
+                stringResource(R.string.intro_body),
                 style = type.section.copy(fontSize = type.section.fontSize * 1.2f),
                 color = GoyoColor.Accent,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(8.dp))
-            Text("아침에 점수와 소리를 확인하세요", style = type.body, color = GoyoColor.Text2)
+            Text(stringResource(R.string.intro_sub), style = type.body, color = GoyoColor.Text2)
             Spacer(Modifier.weight(1f))
-            PrimaryButton("시작하기", onNext)
+            PrimaryButton(stringResource(R.string.intro_start), onNext)
         }
     }
 }
@@ -175,32 +177,32 @@ private fun PermissionStep(onNext: () -> Unit) {
         Progress(1, onAccent = false)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(32.dp))
-            Text("두 가지만\n허용해 주세요", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
+            Text(stringResource(R.string.perm_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
             Spacer(Modifier.height(28.dp))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
-            NumberedRow(1, "마이크", "코골이를 듣는 데만 써요. 소리는 이 폰 안에서만 분석하고 서버로 보내지 않아요.")
+            NumberedRow(1, stringResource(R.string.perm_mic), stringResource(R.string.perm_mic_body))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
-            NumberedRow(2, "알림", "잘 시간에 한 번 알려드리고, 측정 중임을 상단에 표시해요.")
+            NumberedRow(2, stringResource(R.string.perm_notif), stringResource(R.string.perm_notif_body))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
             Spacer(Modifier.height(24.dp))
             Text(
-                "녹음은 코골이 구간만 남고 7일 뒤 자동으로 지워져요. 말소리가 섞인 구간은 저장하지 않아요.",
+                stringResource(R.string.perm_note),
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )
             if (denied) {
                 Spacer(Modifier.height(20.dp))
-                Text("마이크를 허용하지 않으면 측정할 수 없어요. 설정에서 허용할 수 있어요.", style = type.bodySmall, color = GoyoColor.Accent)
+                Text(stringResource(R.string.perm_denied), style = type.bodySmall, color = GoyoColor.Accent)
             }
         }
         if (denied) {
-            PrimaryButton("설정에서 허용하기", {
+            PrimaryButton(stringResource(R.string.perm_open_settings), {
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
             })
             Spacer(Modifier.height(8.dp))
-            PrimaryButton("다음에 할게요", onNext, container = Color.Transparent, content = GoyoColor.Text2)
+            PrimaryButton(stringResource(R.string.perm_later), onNext, container = Color.Transparent, content = GoyoColor.Text2)
         } else {
-            PrimaryButton("권한 허용하기", {
+            PrimaryButton(stringResource(R.string.perm_allow), {
                 val missing = perms.filter { ContextCompat.checkSelfPermission(context, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
                 if (missing.isEmpty()) onNext() else launcher.launch(missing.toTypedArray())
             })
@@ -214,7 +216,7 @@ private fun PermissionStep(onNext: () -> Unit) {
 private fun TimeStep(vm: SetupViewModel, onDone: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val settings = s ?: return
-    SetupLayout(step = 2, button = "완료", onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
+    SetupLayout(step = 2, button = stringResource(R.string.setup_done), onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
         TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
     }
 }
@@ -224,7 +226,7 @@ private fun TimeStep(vm: SetupViewModel, onDone: () -> Unit) {
 fun SetupScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val settings = s ?: return
-    SetupLayout(step = null, button = "완료", onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
+    SetupLayout(step = null, button = stringResource(R.string.setup_done), onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
         TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
     }
 }
@@ -238,9 +240,9 @@ private fun SetupLayout(step: Int?, button: String, onButton: () -> Unit, conten
         if (step != null) Progress(step, onAccent = false) else Spacer(Modifier.height(24.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(28.dp))
-            Text("언제 측정할까요?", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
+            Text(stringResource(R.string.setup_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
             Spacer(Modifier.height(8.dp))
-            Text("평소 잠드는 시간과 일어나는 시간을 알려주세요. 나중에 바꿀 수 있어요.", style = type.body, color = GoyoColor.Text2)
+            Text(stringResource(R.string.setup_body), style = type.body, color = GoyoColor.Text2)
             Spacer(Modifier.height(28.dp))
             content()
             Spacer(Modifier.height(24.dp))

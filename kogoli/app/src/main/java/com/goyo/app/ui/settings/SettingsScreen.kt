@@ -1,5 +1,8 @@
 package com.goyo.app.ui.settings
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.goyo.app.R
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
@@ -95,57 +98,57 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
             .statusBarsPadding().padding(horizontal = ScreenPadding),
     ) {
         Spacer(Modifier.height(28.dp))
-        Text("설정", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.3f), color = GoyoColor.Text)
-        Section("측정")
-        Item("취침 · 기상 시간", "${settings.times.bed}~${settings.times.wake}") { dialog = Dialog.BED }
-        Item("측정 방식", Labels.modeShort(settings.mode)) { dialog = Dialog.MODE }
-        Item("취침 알림 요일", Labels.repeat(settings.repeatDays)) { dialog = Dialog.REPEAT }
-        Item("코골이 감도", Labels.sensitivity(settings.sensitivity)) { dialog = Dialog.SENSITIVITY }
-        Section("녹음")
-        Item("소리 보관 기간", if (settings.retentionDays == 0) "보관 안 함" else "${settings.retentionDays}일") { dialog = Dialog.RETENTION }
-        Item("녹음 모두 지우기", null) { dialog = Dialog.DELETE }
-        Section("감지 개선")
-        Item("학습 데이터 보내기", if (labeled > 0) "표시한 소리 ${labeled}개" else "표시한 소리 없음") {
+        Text(stringResource(R.string.settings_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.3f), color = GoyoColor.Text)
+        Section(stringResource(R.string.settings_section_measure))
+        Item(stringResource(R.string.settings_times), com.goyo.app.util.Formats.range(settings.times.bed, settings.times.wake)) { dialog = Dialog.BED }
+        Item(stringResource(R.string.settings_mode), Labels.modeShort(context, settings.mode)) { dialog = Dialog.MODE }
+        Item(stringResource(R.string.settings_repeat), Labels.repeat(context, settings.repeatDays)) { dialog = Dialog.REPEAT }
+        Item(stringResource(R.string.settings_sensitivity), Labels.sensitivity(context, settings.sensitivity)) { dialog = Dialog.SENSITIVITY }
+        Section(stringResource(R.string.settings_section_recording))
+        Item(stringResource(R.string.settings_retention), if (settings.retentionDays == 0) stringResource(R.string.settings_retention_none) else pluralStringResource(R.plurals.days_count, settings.retentionDays, settings.retentionDays)) { dialog = Dialog.RETENTION }
+        Item(stringResource(R.string.settings_delete_all), null) { dialog = Dialog.DELETE }
+        Section(stringResource(R.string.settings_section_improve))
+        Item(stringResource(R.string.settings_export), if (labeled > 0) pluralStringResource(R.plurals.settings_export_marked, labeled, labeled) else stringResource(R.string.settings_export_none)) {
             if (labeled == 0) {
-                Toast.makeText(context, "리포트의 '저장된 소리 모두 듣기'에서 코골이 맞음/아님을 표시해 주세요", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, R.string.settings_export_need_labels, Toast.LENGTH_LONG).show()
             } else {
                 dialog = Dialog.EXPORT
             }
         }
-        Section("앱")
-        Item("광고 없이 쓰기", if (settings.adsRemoved) "구매함" else billing.price) { if (!settings.adsRemoved) paywall = true }
-        Item("구매 복원", null) { vm.restore() }
-        Item("측정 방식 안내", null) { dialog = Dialog.HOW }
-        Item("개인정보 처리방침", null) { dialog = Dialog.PRIVACY }
+        Section(stringResource(R.string.settings_section_app))
+        Item(stringResource(R.string.settings_remove_ads), if (settings.adsRemoved) stringResource(R.string.settings_purchased) else billing.price.ifEmpty { stringResource(R.string.price_fallback) }) { if (!settings.adsRemoved) paywall = true }
+        Item(stringResource(R.string.settings_restore), null) { vm.restore() }
+        Item(stringResource(R.string.settings_how), null) { dialog = Dialog.HOW }
+        Item(stringResource(R.string.settings_privacy), null) { dialog = Dialog.PRIVACY }
         // 개발용 빌드는 어느 커밋으로 만들었는지도 보여 줍니다
-        Item("버전", if (BuildConfig.DEBUG) "${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_HASH})" else BuildConfig.VERSION_NAME, onClick = null)
-        if (BuildConfig.DEBUG) Item("밤샘 시험 화면(개발용)", null, onClick = onOpenDebug)
+        Item(stringResource(R.string.settings_version), if (BuildConfig.DEBUG) "${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_HASH})" else BuildConfig.VERSION_NAME, onClick = null)
+        if (BuildConfig.DEBUG) Item(stringResource(R.string.settings_debug), null, onClick = onOpenDebug)
         Spacer(Modifier.height(32.dp))
     }
 
     when (dialog) {
-        Dialog.BED -> TimeDialog("취침 시간", settings.times.bed, { vm.setBed(it); dialog = Dialog.WAKE }, { dialog = null })
-        Dialog.WAKE -> TimeDialog("기상 시간", settings.times.wake, { vm.setWake(it); dialog = null }, { dialog = null })
+        Dialog.BED -> TimeDialog(stringResource(R.string.settings_bed_time), settings.times.bed, { vm.setBed(it); dialog = Dialog.WAKE }, { dialog = null })
+        Dialog.WAKE -> TimeDialog(stringResource(R.string.settings_wake_time), settings.times.wake, { vm.setWake(it); dialog = null }, { dialog = null })
         Dialog.MODE -> ChoiceDialog(
-            "측정 방식",
-            listOf("정한 시간부터" to MeasureMode.SCHEDULED, "코골이가 들리면" to MeasureMode.ON_SNORE),
+            stringResource(R.string.settings_mode),
+            listOf(stringResource(R.string.mode_scheduled) to MeasureMode.SCHEDULED, stringResource(R.string.mode_on_snore) to MeasureMode.ON_SNORE),
             settings.mode,
             { vm.setMode(it); dialog = null },
             { dialog = null },
         )
         Dialog.RETENTION -> ChoiceDialog(
-            "소리 보관 기간",
-            listOf("3일" to 3, "7일" to 7, "보관 안 함" to 0),
+            stringResource(R.string.settings_retention),
+            listOf(pluralStringResource(R.plurals.days_count, 3, 3) to 3, pluralStringResource(R.plurals.days_count, 7, 7) to 7, stringResource(R.string.settings_retention_none) to 0),
             settings.retentionDays,
             { vm.setRetention(it); dialog = null },
             { dialog = null },
         )
         Dialog.SENSITIVITY -> ChoiceDialog(
-            "코골이 감도",
+            stringResource(R.string.settings_sensitivity),
             listOf(
-                "민감하게 · 작은 코골이도 잡아요" to Sensitivity.HIGH,
-                "보통" to Sensitivity.NORMAL,
-                "엄격하게 · 숨소리를 덜 잡아요" to Sensitivity.LOW,
+                stringResource(R.string.settings_sens_high) to Sensitivity.HIGH,
+                stringResource(R.string.sensitivity_normal) to Sensitivity.NORMAL,
+                stringResource(R.string.settings_sens_low) to Sensitivity.LOW,
             ),
             settings.sensitivity,
             { vm.setSensitivity(it); dialog = null },
@@ -154,28 +157,19 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Dialog.REPEAT -> RepeatDialog(settings.repeatDays, { vm.setRepeat(it); dialog = null }, { dialog = null })
         Dialog.DELETE -> AlertDialog(
             onDismissRequest = { dialog = null },
-            confirmButton = { TextButton({ vm.deleteAllRecordings(); dialog = null }) { Text("모두 지우기", color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ dialog = null }) { Text("취소", color = GoyoColor.Text2) } },
-            title = { Text("녹음을 모두 지울까요?", style = type.section, color = GoyoColor.Text) },
-            text = { Text("저장된 코골이 소리를 모두 지워요. 점수와 기록은 남아요.", style = type.body, color = GoyoColor.Text2) },
+            confirmButton = { TextButton({ vm.deleteAllRecordings(); dialog = null }) { Text(stringResource(R.string.settings_delete_confirm), color = GoyoColor.Accent) } },
+            dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            title = { Text(stringResource(R.string.settings_delete_title), style = type.section, color = GoyoColor.Text) },
+            text = { Text(stringResource(R.string.settings_delete_text), style = type.body, color = GoyoColor.Text2) },
             containerColor = GoyoColor.Surface,
         )
         Dialog.HOW -> InfoDialog(
-            "측정 방식 안내",
-            "폰 안에서 0.5초마다 소리를 듣고, 작은 소리는 먼저 거른 뒤 코골이 소리인지 가려요. " +
-                "30초 안에 코골이가 세 번 이상 들리면 코골이로 기록해요.\n\n" +
-                "말소리가 섞인 구간은 저장하지 않고, 소리는 서버나 광고로 보내지 않아요. " +
-                "옆 사람의 코골이는 구분하기 어려워요.\n\n" +
-                "점수는 코골이 시간과 세기로 계산하며 100에 가까울수록 조용한 밤이에요.",
+            stringResource(R.string.settings_how),
+            stringResource(R.string.settings_how_text),
         ) { dialog = null }
         Dialog.PRIVACY -> InfoDialog(
-            "개인정보 처리방침",
-            "고요는 계정과 서버가 없어요. 마이크 소리는 이 폰 안에서만 분석하고, 코골이 구간 소리만 앱 전용 폴더에 저장해요. " +
-                "저장한 소리는 정한 보관 기간이 지나면 지워져요.\n\n" +
-                "광고 SDK(Google AdMob)와 결제(Google Play)는 각 서비스의 정책에 따라 기기 정보를 수집할 수 있어요. 녹음과 점수는 전달하지 않아요.\n\n" +
-                "점수·기록·설정은 휴대폰의 Google 백업에 함께 저장돼 폰을 바꿔도 이어져요. 소리는 백업하지 않아요.\n\n" +
-                "'학습 데이터 보내기'를 직접 누른 경우에만, 코골이 맞음/아님을 표시한 소리와 라벨이 동의 후 고른 곳으로 보내져요. 앱이 알아서 보내지 않아요.\n\n" +
-                "전체 방침 주소는 출시 전에 이곳에 연결합니다.",
+            stringResource(R.string.settings_privacy),
+            stringResource(R.string.settings_privacy_text),
         ) { dialog = null }
         Dialog.EXPORT -> AlertDialog(
             onDismissRequest = { dialog = null },
@@ -184,28 +178,24 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
                     dialog = null
                     vm.exportLabels { result ->
                         if (result == null) {
-                            Toast.makeText(context, "보낼 소리가 없어요(보관 기간이 지나 지워졌을 수 있어요)", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, R.string.settings_export_empty, Toast.LENGTH_LONG).show()
                         } else {
                             val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.logs", result.file)
                             val send = Intent(Intent.ACTION_SEND)
                                 .setType("application/zip")
                                 .putExtra(Intent.EXTRA_STREAM, uri)
-                                .putExtra(Intent.EXTRA_SUBJECT, "고요 학습 데이터(코골이 ${result.snore}개 · 아님 ${result.notSnore}개)")
+                                .putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.settings_export_subject, result.snore, result.notSnore))
                                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            context.startActivity(Intent.createChooser(send, "학습 데이터 보내기"))
+                            context.startActivity(Intent.createChooser(send, context.getString(R.string.settings_export)))
                         }
                     }
-                }) { Text("동의하고 보내기", color = GoyoColor.Accent) }
+                }) { Text(stringResource(R.string.settings_export_agree), color = GoyoColor.Accent) }
             },
-            dismissButton = { TextButton({ dialog = null }) { Text("취소", color = GoyoColor.Text2) } },
-            title = { Text("학습 데이터 보내기", style = type.section, color = GoyoColor.Text) },
+            dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            title = { Text(stringResource(R.string.settings_export), style = type.section, color = GoyoColor.Text) },
             text = {
                 Text(
-                    "코골이 감지를 더 정확하게 만드는 데 써요. 들어가는 것:\n\n" +
-                        "· 코골이 맞음/아님을 표시한 소리 ${labeled}개(한 개에 10초)\n" +
-                        "· 표시한 라벨, 소리 크기, 감도 설정, 폰 모델\n\n" +
-                        "날짜·시각·이름은 넣지 않고, 말소리가 섞인 소리는 애초에 저장하지 않아요. " +
-                        "앱이 서버로 보내지 않고, 다음 화면에서 직접 고른 곳(메일 등)으로만 보내져요.",
+                    stringResource(R.string.settings_export_text, labeled),
                     style = type.body,
                     color = GoyoColor.Text2,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -218,7 +208,7 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
 
     if (paywall) {
         com.goyo.app.ui.components.PaywallSheet(
-            price = billing.price,
+            price = billing.price.ifEmpty { stringResource(R.string.price_fallback) },
             onBuy = { context.findActivity()?.let(vm::purchase) },
             onRestore = vm::restore,
             onDismiss = { paywall = false },
@@ -258,7 +248,7 @@ private fun <T> ChoiceDialog(title: String, options: List<Pair<String, T>>, sele
     val type = LocalGoyoType.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onDismiss) { Text("닫기", color = GoyoColor.Text2) } },
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_close), color = GoyoColor.Text2) } },
         title = { Text(title, style = type.section, color = GoyoColor.Text) },
         text = {
             Column {
@@ -287,12 +277,12 @@ private fun RepeatDialog(initial: Set<DayOfWeek>, onSave: (Set<DayOfWeek>) -> Un
     val order = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton({ onSave(days) }) { Text("저장", color = GoyoColor.Accent) } },
-        dismissButton = { TextButton(onDismiss) { Text("취소", color = GoyoColor.Text2) } },
-        title = { Text("취침 알림 반복", style = type.section, color = GoyoColor.Text) },
+        confirmButton = { TextButton({ onSave(days) }) { Text(stringResource(R.string.common_save), color = GoyoColor.Accent) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+        title = { Text(stringResource(R.string.settings_repeat_title), style = type.section, color = GoyoColor.Text) },
         text = {
             Column {
-                Text("고른 요일 밤에 취침 알림을 보내요", style = type.bodySmall, color = GoyoColor.Text2)
+                Text(stringResource(R.string.settings_repeat_hint), style = type.bodySmall, color = GoyoColor.Text2)
                 Spacer(Modifier.height(12.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     order.forEach { d ->
@@ -311,7 +301,7 @@ private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
     val type = LocalGoyoType.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onDismiss) { Text("확인", color = GoyoColor.Accent) } },
+        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_ok), color = GoyoColor.Accent) } },
         title = { Text(title, style = type.section, color = GoyoColor.Text) },
         text = { Text(body, style = type.body, color = GoyoColor.Text2, modifier = Modifier.verticalScroll(rememberScrollState())) },
         containerColor = GoyoColor.Surface,

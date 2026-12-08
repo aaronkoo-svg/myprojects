@@ -64,7 +64,7 @@ import kotlin.random.Random
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
+@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "ko-w390dp-h844dp-xhdpi")
 class ScreenshotTest {
     @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
     @get:Rule(order = 1) val compose = createAndroidComposeRule<HiltTestActivity>()
@@ -177,7 +177,7 @@ class ScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w390dp-h1420dp-xhdpi")
+    @Config(qualifiers = "ko-w390dp-h1420dp-xhdpi")
     fun report() {
         seed()
         shoot("05-report", waitForText = "조용함 점수") { ReportFor(lastNightId) }
@@ -199,8 +199,67 @@ class ScreenshotTest {
         shoot("07-settings", waitForText = "코골이 감도") { SettingsScreen(onOpenDebug = {}) }
     }
 
+    // ---- 영어(미국처럼 12시간제) ----
+    private fun english(block: () -> Unit) {
+        com.goyo.app.util.Formats.use24h = false
+        try { block() } finally { com.goyo.app.util.Formats.use24h = true }
+    }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enSplash() = english { shoot("en-00-splash") { SplashScreen() } }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enIntro() = english { shoot("en-01a-intro", waitForText = "one page") { OnboardingScreen(onDone = {}) } }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enSetup() = english { shoot("en-01c-time-setup", waitForText = "When should") { SetupScreen(onDone = {}) } }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enHome() = english {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        shoot("en-02-home", waitForText = "This week") { HomeScreen({}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enMeasuring() = english {
+        val now = System.currentTimeMillis()
+        status.set(
+            MeasureStatus(
+                phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000,
+                measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f,
+                levels = List(32) { i -> LevelBar(if (i in 8..12 || i in 22..26) 0.5f + (i % 3) * 0.2f else 0.08f, i in 8..12 || i in 22..26) },
+            ),
+        )
+        shoot("en-03-measuring") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "en-w390dp-h1420dp-xhdpi")
+    fun enReport() = english {
+        seed()
+        shoot("en-05-report", waitForText = "Quiet score") { ReportFor(lastNightId) }
+    }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enReportInterrupted() = english {
+        seed()
+        shoot("en-05a-report-interrupted", waitForText = "Measuring stopped") { ReportFor(interruptedId) }
+    }
+
+    @Test @Config(qualifiers = "en-w390dp-h844dp-xhdpi")
+    fun enHistory() = english {
+        seed()
+        shoot("en-06-history", waitForText = "average") { HistoryScreen(onOpenReport = {}) }
+    }
+
+    @Test @Config(qualifiers = "en-w390dp-h1400dp-xhdpi")
+    fun enSettings() = english {
+        runBlocking { settings.setOnboardingDone() }
+        shoot("en-07-settings", waitForText = "Snore sensitivity") { SettingsScreen(onOpenDebug = {}) }
+    }
+
     @Test
-    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    @Config(qualifiers = "ko-w390dp-h1400dp-xhdpi")
     fun debugDetection() {
         val now = System.currentTimeMillis()
         val rnd = Random(3)
@@ -232,7 +291,7 @@ class ScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    @Config(qualifiers = "ko-w390dp-h1100dp-xhdpi")
     fun sounds() {
         seed()
         runBlocking {
@@ -254,7 +313,7 @@ class ScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w390dp-h200dp-xhdpi")
+    @Config(qualifiers = "ko-w390dp-h200dp-xhdpi")
     fun miniPlayer() = shoot("mini-player") {
         androidx.compose.foundation.layout.Column {
             val clip = com.goyo.app.data.ClipEntity(1, 1, 1, 0, 10_000, "x.m4a", Intensity.MID, -40f, 0)
@@ -268,7 +327,7 @@ class ScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w390dp-h120dp-xhdpi")
+    @Config(qualifiers = "ko-w390dp-h120dp-xhdpi")
     fun tabs() = shoot("tabs") { com.goyo.app.ui.components.BottomTabs(com.goyo.app.ui.components.Tab.TONIGHT) {} }
 
     @Test fun homeOutsideMeasuringTime() {

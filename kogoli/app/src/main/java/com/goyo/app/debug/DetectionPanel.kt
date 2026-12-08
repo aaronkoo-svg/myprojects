@@ -258,7 +258,7 @@ private fun RecentRow(e: DetectedSnore, dark: Boolean) {
         Spacer(Modifier.width(8.dp))
         Text(hms(e.atMs), style = type.bodySmall, color = if (dark) GoyoColor.Black else GoyoColor.Text, modifier = Modifier.width(80.dp))
         Text(
-            "${Labels.intensity(e.intensity)} · 배경보다 ${(e.peakDb - e.backgroundDb).toInt()}dB",
+            "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, e.intensity)} · 배경보다 ${(e.peakDb - e.backgroundDb).toInt()}dB",
             style = type.bodySmall,
             color = if (dark) GoyoColor.Black else GoyoColor.Text2,
             modifier = Modifier.weight(1f),

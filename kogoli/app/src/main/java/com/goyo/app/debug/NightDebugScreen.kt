@@ -253,7 +253,7 @@ private fun SessionRow(item: SessionWithInterruptions) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            "${Formats.date(s.startedAt)} · ${Formats.range(s.startedAt, s.endedAt ?: s.lastHeartbeatAt)}",
+            "${Formats.stamp(s.startedAt)} · ${Formats.range(s.startedAt, s.endedAt ?: s.lastHeartbeatAt)}",
             style = type.bodySmall,
             color = GoyoColor.Text,
         )

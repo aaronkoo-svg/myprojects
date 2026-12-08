@@ -1,5 +1,7 @@
 package com.goyo.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.goyo.app.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,27 +63,27 @@ private fun PaywallContent(price: String, onBuy: () -> Unit, onRestore: () -> Un
             drawHalftone(ArtShape.DISC, Rect(Offset(size.width - d * 0.72f, 10.dp.toPx()), Size(d, d)))
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Text("광고 없이\n쓰기", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Black)
+            Text(stringResource(R.string.paywall_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Black)
             Spacer(Modifier.height(20.dp))
-            Text("한 번 결제로 계속 광고 없이 쓸 수 있어요.\n측정 기능은 똑같아요.", style = type.body.copy(fontWeight = FontWeight.Medium), color = GoyoColor.Black)
+            Text(stringResource(R.string.paywall_text), style = type.body.copy(fontWeight = FontWeight.Medium), color = GoyoColor.Black)
             Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(price, style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 0.8f), color = GoyoColor.Black)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "한 번 결제",
+                    stringResource(R.string.paywall_once),
                     style = type.label.copy(fontSize = type.label.fontSize * 1.1f),
                     color = GoyoColor.Black,
                     modifier = Modifier.border(1.5.dp, GoyoColor.Black, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
             Spacer(Modifier.height(20.dp))
-            PrimaryButton("구매하기", onBuy, container = GoyoColor.Black, content = GoyoColor.Text)
+            PrimaryButton(stringResource(R.string.paywall_buy), onBuy, container = GoyoColor.Black, content = GoyoColor.Text)
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onRestore),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("구매 복원", style = type.section.copy(textDecoration = TextDecoration.Underline), color = GoyoColor.Black)
+                Text(stringResource(R.string.settings_restore), style = type.section.copy(textDecoration = TextDecoration.Underline), color = GoyoColor.Black)
             }
         }
     }

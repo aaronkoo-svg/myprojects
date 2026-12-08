@@ -1,5 +1,8 @@
 package com.goyo.app.ui.report
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.goyo.app.R
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
@@ -114,7 +117,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         if (clip != null && kotlin.math.abs(clip.startAt + 3_000 - t) < 15 * 60_000) {
             vm.play(clip)
         } else {
-            android.widget.Toast.makeText(context, "이 근처에는 저장된 소리가 없어요", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, R.string.report_no_clip_near, android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -125,9 +128,9 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             Column(Modifier.padding(horizontal = ScreenPadding)) {
                 Spacer(Modifier.height(28.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    StatColumn("코골이", "${s.snoreMinutes}", "분", Modifier.weight(1f))
-                    StatColumn("밤의 비율", "${s.ratioPercent}", "%", Modifier.weight(1f))
-                    StatColumn("가장 큰 소리", s.loudestAt?.let { Formats.clock(it) } ?: "-", null, Modifier.weight(1f), valueColor = GoyoColor.Accent)
+                    StatColumn(stringResource(R.string.report_snoring), "${s.snoreMinutes}", stringResource(R.string.unit_min), Modifier.weight(1f))
+                    StatColumn(stringResource(R.string.report_ratio), "${s.ratioPercent}", "%", Modifier.weight(1f))
+                    StatColumn(stringResource(R.string.report_loudest), s.loudestAt?.let { Formats.clockBig(it) } ?: "-", null, Modifier.weight(1f), valueColor = GoyoColor.Accent)
                 }
             }
         } else {
@@ -141,8 +144,8 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         Column(Modifier.padding(horizontal = ScreenPadding)) {
             Spacer(Modifier.height(36.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("밤 전체", style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
-                if (u.playableClips.isNotEmpty()) Text("누르거나 밀어서 들어보세요", style = type.caption, color = GoyoColor.Text2)
+                Text(stringResource(R.string.report_whole_night), style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
+                if (u.playableClips.isNotEmpty()) Text(stringResource(R.string.report_tap_to_listen), style = type.caption, color = GoyoColor.Text2)
             }
             Spacer(Modifier.height(8.dp))
             Timeline(bins, start, end, playingAt, u.playableClips.map { it.startAt + 3_000 }, onPick = ::playNear)
@@ -150,9 +153,9 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             if (interrupted) {
                 Spacer(Modifier.height(28.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    StatColumn("코골이", "${s.snoreMinutes}", "분", Modifier.weight(1f))
-                    StatColumn("측정된 시간", Labels.hoursMinutes(s.baseMinutes), null, Modifier.weight(1f))
-                    StatColumn("끊긴 시간", "${s.interruptedMinutes.toInt()}", "분", Modifier.weight(1f), valueColor = GoyoColor.Accent)
+                    StatColumn(stringResource(R.string.report_snoring), "${s.snoreMinutes}", stringResource(R.string.unit_min), Modifier.weight(1f))
+                    StatColumn(stringResource(R.string.report_measured), Labels.hoursMinutes(s.baseMinutes), null, Modifier.weight(1f))
+                    StatColumn(stringResource(R.string.report_interrupted), "${s.interruptedMinutes.toInt()}", stringResource(R.string.unit_min), Modifier.weight(1f), valueColor = GoyoColor.Accent)
                 }
             }
 
@@ -168,8 +171,8 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             if (u.representatives.isNotEmpty()) {
                 Spacer(Modifier.height(32.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("대표 소리", style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
-                    Text("큰 소리 순", style = type.caption, color = GoyoColor.Text2)
+                    Text(stringResource(R.string.report_reps), style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.report_reps_order), style = type.caption, color = GoyoColor.Text2)
                 }
                 Spacer(Modifier.height(8.dp))
                 u.representatives.forEachIndexed { i, rep ->
@@ -182,7 +185,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
                     )
                     Divider()
                 }
-                Text("길게 누르면 코골이가 아닌 소리를 뺄 수 있어요", style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 10.dp))
+                Text(stringResource(R.string.report_reps_hint), style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 10.dp))
             }
             if (u.playableClips.isNotEmpty()) {
                 // 모든 소리를 듣고 코골이 맞음/아님 표시(라벨 → 학습 데이터)
@@ -197,8 +200,8 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("저장된 소리 ${u.playableClips.size}개 모두 듣기", style = type.section, color = GoyoColor.Accent)
-                        Text("코골이 맞음/아님을 표시하면 감지가 더 정확해져요", style = type.caption, color = GoyoColor.Text2)
+                        Text(pluralStringResource(R.plurals.report_listen_all, u.playableClips.size, u.playableClips.size), style = type.section, color = GoyoColor.Accent)
+                        Text(stringResource(R.string.report_label_hint), style = type.caption, color = GoyoColor.Text2)
                     }
                     Icon(GoyoIcon.CHEVRON_RIGHT, GoyoColor.Accent, size = 20.dp)
                 }
@@ -212,14 +215,14 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
                     .clickable(role = Role.Button) { confirmDelete = true }
                     .padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("이 밤 기록 지우기", style = type.bodySmall, color = GoyoColor.Text2) }
+            ) { Text(stringResource(R.string.report_delete_night), style = type.bodySmall, color = GoyoColor.Text2) }
             Spacer(Modifier.height(24.dp))
         }
     }
 
     if (offerPaywall) {
         com.goyo.app.ui.components.PaywallSheet(
-            price = billing.price,
+            price = billing.price.ifEmpty { stringResource(R.string.price_fallback) },
             onBuy = { context.findActivity()?.let(vm::purchase) },
             onRestore = vm::restore,
             onDismiss = vm::dismissPaywall,
@@ -229,10 +232,10 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            confirmButton = { TextButton({ confirmDelete = false; vm.deleteNight(onBack) }) { Text("지우기", color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ confirmDelete = false }) { Text("취소", color = GoyoColor.Text2) } },
-            title = { Text("이 밤 기록을 지울까요?", style = type.section, color = GoyoColor.Text) },
-            text = { Text("점수와 코골이 소리가 모두 지워지고 되돌릴 수 없어요.", style = type.body, color = GoyoColor.Text2) },
+            confirmButton = { TextButton({ confirmDelete = false; vm.deleteNight(onBack) }) { Text(stringResource(R.string.report_delete), color = GoyoColor.Accent) } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            title = { Text(stringResource(R.string.report_delete_title), style = type.section, color = GoyoColor.Text) },
+            text = { Text(stringResource(R.string.report_delete_text), style = type.body, color = GoyoColor.Text2) },
             containerColor = GoyoColor.Surface,
         )
     }
@@ -240,10 +243,10 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
     reportRep?.let { rep ->
         AlertDialog(
             onDismissRequest = { reportRep = null },
-            confirmButton = { TextButton({ vm.reportNotSnore(rep); reportRep = null }) { Text("코골이 아님", color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ reportRep = null }) { Text("취소", color = GoyoColor.Text2) } },
-            title = { Text("코골이가 아니었나요?", style = type.section, color = GoyoColor.Text) },
-            text = { Text("${Formats.clock(rep.event.startAt)} 소리를 코골이 기록에서 빼고 점수를 다시 계산해요.", style = type.body, color = GoyoColor.Text2) },
+            confirmButton = { TextButton({ vm.reportNotSnore(rep); reportRep = null }) { Text(stringResource(R.string.report_not_snore), color = GoyoColor.Accent) } },
+            dismissButton = { TextButton({ reportRep = null }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            title = { Text(stringResource(R.string.report_not_snore_title), style = type.section, color = GoyoColor.Text) },
+            text = { Text(stringResource(R.string.report_not_snore_text, Formats.clock(rep.event.startAt)), style = type.body, color = GoyoColor.Text2) },
             containerColor = GoyoColor.Surface,
         )
     }
@@ -251,15 +254,15 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         var text by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { addingTag = false },
-            confirmButton = { TextButton({ vm.addCustomTag(text); addingTag = false }) { Text("추가", color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ addingTag = false }) { Text("취소", color = GoyoColor.Text2) } },
-            title = { Text("태그 직접 추가", style = type.section, color = GoyoColor.Text) },
+            confirmButton = { TextButton({ vm.addCustomTag(text); addingTag = false }) { Text(stringResource(R.string.report_add), color = GoyoColor.Accent) } },
+            dismissButton = { TextButton({ addingTag = false }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            title = { Text(stringResource(R.string.report_add_tag_title), style = type.section, color = GoyoColor.Text) },
             text = {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.take(12) },
                     singleLine = true,
-                    placeholder = { Text("예: 운동함", color = GoyoColor.Text2) },
+                    placeholder = { Text(stringResource(R.string.report_add_tag_hint), color = GoyoColor.Text2) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = GoyoColor.Accent,
                         cursorColor = GoyoColor.Accent,
@@ -279,16 +282,17 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
     val s = night.summary
     Column(Modifier.fillMaxWidth().background(GoyoColor.Accent).statusBarsPadding().padding(horizontal = ScreenPadding)) {
         Spacer(Modifier.height(8.dp))
-        IconButton(GoyoIcon.BACK, "뒤로", GoyoColor.Black, onBack, Modifier.padding(start = 0.dp))
+        IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Black, onBack, Modifier.padding(start = 0.dp))
         Text(Labels.dateShort(night.date), style = type.displayTitle, color = GoyoColor.Black)
         Text(
-            "${Labels.weekday(night.date)} 밤 · ${Formats.range(s.baseStartMs, s.baseEndMs)}",
+            stringResource(R.string.report_night_of, Labels.weekday(night.date), Formats.range(s.baseStartMs, s.baseEndMs)),
             style = type.section.copy(fontWeight = FontWeight.Bold),
             color = GoyoColor.Black,
         )
         // 그날 파형 + 망점 그림 + 큰 소리 순서 번호
+        val coverDesc = stringResource(R.string.report_cover_desc)
         val repBins = reps.mapIndexed { i, r -> i + 1 to bins.indexOfFirst { b -> r.event.startAt in b.startMs until b.endMs } }
-        Box(Modifier.fillMaxWidth().height(COVER_HEIGHT).semantics { contentDescription = "밤 파형과 커버 그림" }) {
+        Box(Modifier.fillMaxWidth().height(COVER_HEIGHT).semantics { contentDescription = coverDesc }) {
             Canvas(Modifier.fillMaxSize()) {
                 val art = if (s.score != null) nightArtFor(s.score).toShape() else ArtShape.CLOUD
                 val artW = size.width * 0.27f
@@ -350,11 +354,11 @@ private fun Modifier.layoutOffsetFraction(frac: Float): Modifier = this.then(
 private fun ScoreBlock(score: Int?, quiet: Boolean, delta: Int?, fromYesterday: Boolean) {
     val type = LocalGoyoType.current
     Column(Modifier.fillMaxWidth().padding(horizontal = ScreenPadding).padding(top = 28.dp)) {
-        Text("조용함 점수", style = type.section, color = GoyoColor.Accent)
+        Text(stringResource(R.string.report_quiet_score), style = type.section, color = GoyoColor.Accent)
         Spacer(Modifier.height(8.dp))
         if (score == null) {
-            Text("측정 시간이 짧아요", style = type.screenTitle, color = GoyoColor.Accent)
-            Text("1시간 이상 측정하면 점수를 드려요", style = type.body, color = GoyoColor.Text2)
+            Text(stringResource(R.string.report_short_title), style = type.screenTitle, color = GoyoColor.Accent)
+            Text(stringResource(R.string.report_short_text), style = type.body, color = GoyoColor.Text2)
             return
         }
         Row(verticalAlignment = Alignment.Bottom) {
@@ -362,14 +366,14 @@ private fun ScoreBlock(score: Int?, quiet: Boolean, delta: Int?, fromYesterday: 
             Spacer(Modifier.width(12.dp))
             Column(Modifier.padding(bottom = 10.dp)) {
                 val line = when {
-                    quiet -> "조용한 밤이었어요"
+                    quiet -> stringResource(R.string.report_quiet_night)
                     delta == null -> null
-                    delta > 0 -> "${if (fromYesterday) "어제보다" else "지난 기록보다"} ${delta}점 더 조용했어요"
-                    delta < 0 -> "${if (fromYesterday) "어제보다" else "지난 기록보다"} ${-delta}점 덜 조용했어요"
-                    else -> if (fromYesterday) "어제와 같은 점수예요" else "지난 기록과 같은 점수예요"
+                    delta > 0 -> stringResource(if (fromYesterday) R.string.report_better_yesterday else R.string.report_better_last, delta)
+                    delta < 0 -> stringResource(if (fromYesterday) R.string.report_worse_yesterday else R.string.report_worse_last, -delta)
+                    else -> stringResource(if (fromYesterday) R.string.report_same_yesterday else R.string.report_same_last)
                 }
                 if (line != null) Text(line, style = type.section, color = GoyoColor.Text)
-                Text("100에 가까울수록 조용한 밤", style = type.caption, color = GoyoColor.Text2)
+                Text(stringResource(R.string.report_score_hint), style = type.caption, color = GoyoColor.Text2)
             }
         }
     }
@@ -392,11 +396,12 @@ private fun Timeline(
     var scrubAt by remember { mutableStateOf<Long?>(null) }
     val shown = scrubAt ?: playingAt?.takeIf { it in start..end }
     fun timeAt(x: Float, width: Int): Long = start + ((end - start) * (x / width).coerceIn(0f, 1f)).toLong()
+    val timelineDesc = stringResource(R.string.report_timeline_desc)
     Box(
         Modifier
             .fillMaxWidth()
             .height(200.dp)
-            .semantics { contentDescription = "밤 전체 타임라인. 밝은 막대가 코골이. 누르거나 밀어서 들어보세요" }
+            .semantics { contentDescription = timelineDesc }
             .pointerInput(bins) { detectTapGestures { pos -> onPick(timeAt(pos.x, size.width)) } }
             .pointerInput(bins) {
                 detectHorizontalDragGestures(
@@ -471,28 +476,29 @@ private fun TagCard(tags: List<String>, selected: Set<String>, onToggle: (String
     Column(
         Modifier.fillMaxWidth().border(1.5.dp, GoyoColor.BorderMuted, RoundedCornerShape(20.dp)).padding(20.dp),
     ) {
-        Text("어젯밤 어땠나요?", style = type.section.copy(fontSize = type.section.fontSize * 1.15f), color = GoyoColor.Text)
-        Text("골라 두면 기록에서 비슷한 밤끼리 비교해 드려요", style = type.bodySmall, color = GoyoColor.Text2)
+        Text(stringResource(R.string.report_tags_title), style = type.section.copy(fontSize = type.section.fontSize * 1.15f), color = GoyoColor.Text)
+        Text(stringResource(R.string.report_tags_hint), style = type.bodySmall, color = GoyoColor.Text2)
         Spacer(Modifier.height(16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             tags.forEach { t ->
                 val on = t in selected
                 TagChip(t, on, onClick = { onToggle(t, on) })
             }
-            TagChip("+ 직접 추가", false, onClick = onAdd)
+            TagChip(stringResource(R.string.report_add_tag), false, onClick = onAdd)
         }
     }
 }
 
 /** 소리가 없는 이유 */
-private fun noClipReason(rep: Rep): String = when (rep.event.clipStatus) {
+@Composable
+private fun noClipReason(rep: Rep): String = stringResource(when (rep.event.clipStatus) {
     // 저장했던 소리가 없음: 보관 기간이 지났거나, 백업으로 새 폰에 옮겨 와서(소리는 백업하지 않음)
-    ClipStatus.SAVED -> "이 폰에 소리가 남아 있지 않아요"
-    ClipStatus.SPEECH -> "말소리가 섞여 소리를 저장하지 않았어요"
-    ClipStatus.OFF -> "소리 보관 안 함으로 설정돼 있어요"
-    ClipStatus.LOW_STORAGE -> "저장 공간이 부족해 소리를 저장하지 못했어요"
-    else -> "저장된 소리가 없어요"
-}
+    ClipStatus.SAVED -> R.string.noclip_saved
+    ClipStatus.SPEECH -> R.string.noclip_speech
+    ClipStatus.OFF -> R.string.noclip_off
+    ClipStatus.LOW_STORAGE -> R.string.noclip_storage
+    else -> R.string.noclip_none
+})
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -502,7 +508,7 @@ private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () 
     Row(
         Modifier
             .fillMaxWidth()
-            .combinedClickable(role = Role.Button, onClick = onPlay, onLongClick = onLongPress, onLongClickLabel = "코골이 아님 신고")
+            .combinedClickable(role = Role.Button, onClick = onPlay, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.report_report_not_snore))
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -510,13 +516,13 @@ private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () 
         Column(Modifier.weight(1f)) {
             Text(Formats.clock(rep.event.startAt), style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f), color = GoyoColor.Accent)
             Text(
-                (if (clip != null) "${Labels.intensity(rep.event.intensity)} · ${Labels.clipLength(clip.durationMs)}" else "${Labels.intensity(rep.event.intensity)} · ${noClipReason(rep)}") +
-                    if (rep.event.userLabel == com.goyo.app.data.SnoreLabel.SNORE) " · 코골이 맞음" else "",
+                (if (clip != null) "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, rep.event.intensity)} · ${Labels.clipLength(clip.durationMs)}" else "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, rep.event.intensity)} · ${noClipReason(rep)}") +
+                    if (rep.event.userLabel == com.goyo.app.data.SnoreLabel.SNORE) stringResource(R.string.report_marked_snore) else "",
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )
         }
-        if (clip != null) PlayButton(playing, onPlay, if (playing) "일시정지" else "${Formats.clock(rep.event.startAt)} 소리 재생")
+        if (clip != null) PlayButton(playing, onPlay, if (playing) stringResource(R.string.pause) else stringResource(R.string.play_sound, Formats.clock(rep.event.startAt)))
     }
 }
 
@@ -526,7 +532,7 @@ private fun InterruptedHeader(night: Night, onBack: () -> Unit) {
     val s = night.summary
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = ScreenPadding)) {
         Spacer(Modifier.height(8.dp))
-        IconButton(GoyoIcon.BACK, "뒤로", GoyoColor.Text, onBack)
+        IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(112.dp).clip(RoundedCornerShape(14.dp)).background(GoyoColor.Accent)) {
@@ -539,8 +545,8 @@ private fun InterruptedHeader(night: Night, onBack: () -> Unit) {
             }
             Spacer(Modifier.width(18.dp))
             Column {
-                Text("${Labels.weekday(night.date)} 밤 · ${Formats.range(s.baseStartMs, s.baseEndMs)}", style = type.body, color = GoyoColor.Text2)
-                Text("조용함 점수", style = type.bodySmall.copy(fontWeight = FontWeight.Bold), color = GoyoColor.Accent)
+                Text(stringResource(R.string.report_night_of, Labels.weekday(night.date), Formats.range(s.baseStartMs, s.baseEndMs)), style = type.body, color = GoyoColor.Text2)
+                Text(stringResource(R.string.report_quiet_score), style = type.bodySmall.copy(fontWeight = FontWeight.Bold), color = GoyoColor.Accent)
                 Text(s.score?.toString() ?: "-", style = type.reportScore.copy(fontSize = type.reportScore.fontSize * 0.6f, lineHeight = type.reportScore.lineHeight * 0.6f), color = GoyoColor.Accent)
             }
         }
@@ -557,18 +563,18 @@ private fun InterruptedCard(night: Night, onBatterySettings: () -> Unit) {
         Modifier.fillMaxWidth().border(2.dp, GoyoColor.Accent, RoundedCornerShape(20.dp)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DiamondSign("측정", "끊김")
+        DiamondSign(stringResource(R.string.gap_sign_1), stringResource(R.string.gap_sign_2))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                "${Formats.range(longest.startAt, longest.endAt ?: s.baseEndMs)} 측정이 끊겼어요",
+                stringResource(R.string.gap_title, Formats.range(longest.startAt, longest.endAt ?: s.baseEndMs)),
                 style = type.section.copy(fontSize = type.section.fontSize * 1.1f),
                 color = GoyoColor.Text,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "점수는 측정된 ${Labels.hoursMinutesKo(s.baseMinutes)}으로 계산했어요. " +
-                    if (onlyPaused) "멈추기를 누른 동안은 측정하지 않았어요." else "폰의 절전 기능이 앱을 멈췄을 수 있어요.",
+                stringResource(R.string.gap_text, Labels.hoursMinutesText(androidx.compose.ui.platform.LocalContext.current, s.baseMinutes)) + " " +
+                    if (onlyPaused) stringResource(R.string.gap_paused) else stringResource(R.string.gap_battery),
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )
@@ -578,7 +584,7 @@ private fun InterruptedCard(night: Night, onBatterySettings: () -> Unit) {
                     Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onBatterySettings).padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("절전 예외 설정하기", style = type.bodySmall.copy(fontWeight = FontWeight.ExtraBold), color = GoyoColor.Accent)
+                    Text(stringResource(R.string.gap_fix), style = type.bodySmall.copy(fontWeight = FontWeight.ExtraBold), color = GoyoColor.Accent)
                     Spacer(Modifier.width(6.dp))
                     Icon(GoyoIcon.ARROW_RIGHT, GoyoColor.Accent, size = 16.dp)
                 }

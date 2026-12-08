@@ -58,13 +58,5 @@ class HistoryViewModel @Inject constructor(repository: NightRepository) : ViewMo
             return TagCompare(tag, with.average().toInt(), without.average().toInt(), count)
         }
 
-        fun tagNightLabel(tag: String): String = when (tag) {
-            "술 마심" -> "술 마신 밤"
-            "피곤함" -> "피곤한 밤"
-            "코막힘" -> "코가 막힌 밤"
-            "옆으로 잠" -> "옆으로 잔 밤"
-            "늦게 잠" -> "늦게 잔 밤"
-            else -> "'$tag' 밤"
-        }
     }
 }

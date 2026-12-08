@@ -1,5 +1,7 @@
 package com.goyo.app.ui.onboarding
 
+import androidx.compose.ui.res.stringResource
+import com.goyo.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,41 +57,42 @@ fun TimeAndModeSetup(
     val type = LocalGoyoType.current
     var picking by remember { mutableStateOf<String?>(null) }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TimeBlock("취침", bed, Modifier.weight(1f)) { picking = "bed" }
-        TimeBlock("기상", wake, Modifier.weight(1f)) { picking = "wake" }
+        TimeBlock(stringResource(R.string.setup_bed), bed, Modifier.weight(1f)) { picking = "bed" }
+        TimeBlock(stringResource(R.string.setup_wake), wake, Modifier.weight(1f)) { picking = "wake" }
     }
     // 매일 밤 한 번 켜야 한다는 걸 처음부터
     Text(
-        "매일 밤 한 번 [측정 시작]을 누르거나, 취침 10분 전 알림을 눌러 주세요.",
+        stringResource(R.string.setup_daily),
         style = type.bodySmall,
         color = GoyoColor.Text2,
         modifier = Modifier.padding(top = 10.dp),
     )
     if (bed == wake) {
-        Text("취침과 기상 시간이 같아요", style = type.caption, color = GoyoColor.Accent, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.setup_same), style = type.caption, color = GoyoColor.Accent, modifier = Modifier.padding(top = 8.dp))
     }
     Spacer(Modifier.height(32.dp))
-    Text("측정 방식", style = type.section.copy(fontSize = type.section.fontSize * 1.1f), color = GoyoColor.Text)
+    Text(stringResource(R.string.settings_mode), style = type.section.copy(fontSize = type.section.fontSize * 1.1f), color = GoyoColor.Text)
     Spacer(Modifier.height(12.dp))
-    ModeOption("정한 시간부터", "취침 시간부터 기상 시간까지 측정해요. 아직 깨어 있어도 코골이만 기록해요.", mode == MeasureMode.SCHEDULED) { onMode(MeasureMode.SCHEDULED) }
+    ModeOption(stringResource(R.string.mode_scheduled), stringResource(R.string.setup_scheduled_body), mode == MeasureMode.SCHEDULED) { onMode(MeasureMode.SCHEDULED) }
     Spacer(Modifier.height(12.dp))
-    ModeOption("코골이가 들리면", "대기하다가 코골이가 들리는 순간부터 기록해요.", mode == MeasureMode.ON_SNORE) { onMode(MeasureMode.ON_SNORE) }
+    ModeOption(stringResource(R.string.mode_on_snore), stringResource(R.string.setup_on_snore_body), mode == MeasureMode.ON_SNORE) { onMode(MeasureMode.ON_SNORE) }
 
     when (picking) {
-        "bed" -> TimeDialog("취침 시간", bed, { onBed(it); picking = null }, { picking = null })
-        "wake" -> TimeDialog("기상 시간", wake, { onWake(it); picking = null }, { picking = null })
+        "bed" -> TimeDialog(stringResource(R.string.settings_bed_time), bed, { onBed(it); picking = null }, { picking = null })
+        "wake" -> TimeDialog(stringResource(R.string.settings_wake_time), wake, { onWake(it); picking = null }, { picking = null })
     }
 }
 
 @Composable
 private fun TimeBlock(label: String, time: LocalTime, modifier: Modifier, onClick: () -> Unit) {
     val type = LocalGoyoType.current
+    val desc = stringResource(R.string.setup_time_desc, label, com.goyo.app.util.Formats.clock(time))
     Column(
         modifier
             .clip(RoundedCornerShape(20.dp))
             .background(GoyoColor.Accent)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "$label $time, 눌러서 바꾸기" }
+            .semantics { contentDescription = desc }
             .padding(horizontal = 16.dp, vertical = 18.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -97,20 +100,21 @@ private fun TimeBlock(label: String, time: LocalTime, modifier: Modifier, onClic
             Icon(GoyoIcon.CHEVRON_DOWN, GoyoColor.Black, size = 18.dp)
         }
         Spacer(Modifier.height(8.dp))
-        Text(time.toString(), style = type.numberLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black), color = GoyoColor.Black)
+        Text(com.goyo.app.util.Formats.clock(time), style = type.numberLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = type.numberLarge.fontSize * (if (com.goyo.app.util.Formats.twelveHour) 0.62f else 1f)), maxLines = 1, color = GoyoColor.Black)
     }
 }
 
 @Composable
 private fun ModeOption(title: String, body: String, selected: Boolean, onClick: () -> Unit) {
     val type = LocalGoyoType.current
+    val selectedText = stringResource(R.string.selected)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .border(if (selected) 2.dp else 1.5.dp, if (selected) GoyoColor.Accent else GoyoColor.Divider, RoundedCornerShape(20.dp))
             .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = "$title${if (selected) ", 선택됨" else ""}. $body" }
+            .semantics { contentDescription = "$title${if (selected) selectedText else ""}. $body" }
             .padding(18.dp),
     ) {
         Box(
@@ -129,12 +133,13 @@ private fun ModeOption(title: String, body: String, selected: Boolean, onClick: 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeDialog(title: String, initial: LocalTime, onPicked: (LocalTime) -> Unit, onDismiss: () -> Unit) {
-    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
+    // 한국어는 시안대로 24시간제, 영어는 폰 설정을 따름
+    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = com.goyo.app.util.Formats.korean || com.goyo.app.util.Formats.use24h)
     val type = LocalGoyoType.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { TextButton({ onPicked(LocalTime.of(state.hour, state.minute)) }) { Text("확인", color = GoyoColor.Accent) } },
-        dismissButton = { TextButton(onDismiss) { Text("취소", color = GoyoColor.Text2) } },
+        confirmButton = { TextButton({ onPicked(LocalTime.of(state.hour, state.minute)) }) { Text(stringResource(R.string.common_ok), color = GoyoColor.Accent) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
         title = { Text(title, style = type.section, color = GoyoColor.Text) },
         text = {
             TimePicker(

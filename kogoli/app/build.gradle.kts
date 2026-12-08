@@ -8,7 +8,7 @@ plugins {
 
 // 버전: 커밋할 때마다 자동으로 올라갑니다. 버전 코드 = 저장소 커밋 수, 버전 이름 = 0.<기능 단계>.<커밋 수>
 // 큰 변화가 있으면 VERSION_MINOR만 손으로 올리세요. git이 없으면 1.
-val VERSION_MINOR = 3
+val VERSION_MINOR = 4
 fun git(vararg args: String): String? = runCatching {
     providers.exec {
         commandLine("git", *args)

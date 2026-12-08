@@ -1,5 +1,8 @@
 package com.goyo.app.ui.measure
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.goyo.app.R
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -145,45 +148,45 @@ fun MeasureScreen(
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 // 뒤로: 측정은 그대로 두고 홈으로(홈에서 [측정 화면 열기]로 돌아옴)
-                IconButton(GoyoIcon.BACK, "홈으로. 측정은 계속돼요", GoyoColor.Text2, onBack)
+                IconButton(GoyoIcon.BACK, stringResource(R.string.measure_back), GoyoColor.Text2, onBack)
                 Spacer(Modifier.width(4.dp))
                 Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
                 Spacer(Modifier.width(12.dp))
-                Text(if (measuring) "측정 중" else "대기 중", style = type.section, color = accent, modifier = Modifier.weight(1f))
-                IconButton(GoyoIcon.INFO, "측정 방식 안내", GoyoColor.Text2, { showInfo = true })
+                Text(if (measuring) stringResource(R.string.measure_on) else stringResource(R.string.measure_waiting), style = type.section, color = accent, modifier = Modifier.weight(1f))
+                IconButton(GoyoIcon.INFO, stringResource(R.string.settings_how), GoyoColor.Text2, { showInfo = true })
             }
             Spacer(Modifier.weight(1f))
             ClockRing(
-                clock = Formats.clock(now),
+                clock = Formats.clockBig(now),
                 caption = when {
-                    measuring -> "기상 ${Formats.clock(status.wakeAt)}"
-                    status.mode == MeasureMode.ON_SNORE -> "코골이가 들리면 측정해요"
-                    else -> "${Formats.clock(status.bedAt)}부터 측정해요"
+                    measuring -> stringResource(R.string.measure_wake, Formats.clock(status.wakeAt))
+                    status.mode == MeasureMode.ON_SNORE -> stringResource(R.string.measure_on_snore)
+                    else -> stringResource(R.string.measure_from, Formats.clock(status.bedAt))
                 },
                 measuring = measuring,
             )
             Spacer(Modifier.height(36.dp))
             if (measuring) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatBlock(Formats.elapsed(now - (status.measureStartedAt ?: now)), "경과")
+                    StatBlock(Formats.elapsed(now - (status.measureStartedAt ?: now)), stringResource(R.string.measure_elapsed))
                     Box(Modifier.width(1.dp).height(48.dp).background(GoyoColor.BorderMuted))
-                    StatBlock("${status.snoreCount}번", "코골이")
+                    StatBlock(pluralStringResource(R.plurals.count_times, status.snoreCount, status.snoreCount), stringResource(R.string.measure_snores))
                 }
                 Spacer(Modifier.height(28.dp))
                 LevelBars(status.levels.map { it.level to it.snore })
             } else {
                 StatusChip(
                     when {
-                        !status.classifierReady -> "코골이 감지를 준비하지 못했어요"
-                        status.audioGap -> "마이크 소리가 들어오지 않아요"
-                        status.noisy -> "마이크 정상 · 주변이 시끄러워요"
-                        else -> "마이크 정상 · 주변이 조용해요"
+                        !status.classifierReady -> stringResource(R.string.mic_not_ready)
+                        status.audioGap -> stringResource(R.string.mic_no_audio)
+                        status.noisy -> stringResource(R.string.mic_noisy)
+                        else -> stringResource(R.string.mic_quiet)
                     },
                     color = if (status.audioGap || !status.classifierReady) GoyoColor.Text2 else GoyoColor.Accent,
                 )
                 Spacer(Modifier.height(24.dp))
                 Text(
-                    "지금은 듣기만 하고 아무것도 저장하지 않아요.\n화면을 꺼도 괜찮아요.",
+                    stringResource(R.string.measure_standby_note),
                     style = type.body,
                     color = GoyoColor.Text2,
                     textAlign = TextAlign.Center,
@@ -193,7 +196,7 @@ fun MeasureScreen(
             HoldToStop(measuring, onStop = vm::stop)
             Spacer(Modifier.height(10.dp))
             Text(
-                if (measuring) "길게 눌러 종료 · 10초 뒤 화면이 어두워져요" else "길게 눌러 종료",
+                if (measuring) stringResource(R.string.measure_hold_dim) else stringResource(R.string.measure_hold),
                 style = type.caption,
                 color = GoyoColor.Text2,
             )
@@ -205,12 +208,11 @@ fun MeasureScreen(
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
-            confirmButton = { TextButton({ showInfo = false }) { Text("확인", color = GoyoColor.Accent) } },
-            title = { Text("이렇게 측정해요", style = type.section, color = GoyoColor.Text) },
+            confirmButton = { TextButton({ showInfo = false }) { Text(stringResource(R.string.common_ok), color = GoyoColor.Accent) } },
+            title = { Text(stringResource(R.string.measure_info_title), style = type.section, color = GoyoColor.Text) },
             text = {
                 Text(
-                    "폰 안에서 소리를 듣고 코골이만 골라 기록해요. 다른 소리와 말소리는 저장하지 않아요.\n\n" +
-                        "화면을 꺼도 측정은 계속되고, 기상 시각에 자동으로 끝나요. 충전기에 연결해 두면 끊기지 않아요.",
+                    stringResource(R.string.measure_info_text),
                     style = type.body,
                     color = GoyoColor.Text2,
                 )
@@ -255,8 +257,9 @@ private fun StatBlock(value: String, label: String) {
 /** 소리 레벨 막대: 코골이 창만 라벤더 */
 @Composable
 private fun LevelBars(levels: List<Pair<Float, Boolean>>) {
+    val levelDesc = stringResource(R.string.sound_level)
     Canvas(
-        Modifier.width(200.dp).height(32.dp).semantics { contentDescription = "소리 레벨" },
+        Modifier.width(200.dp).height(32.dp).semantics { contentDescription = levelDesc },
     ) {
         val n = 32
         val gap = size.width / n
@@ -281,13 +284,15 @@ private fun HoldToStop(measuring: Boolean, onStop: () -> Unit) {
     val progress = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val color = if (measuring) GoyoColor.Accent else GoyoColor.Text2
+    val stopDesc = stringResource(R.string.measure_stop_desc)
+    val stopLabel = stringResource(R.string.measure_stop)
     Box(
         Modifier
             .size(76.dp)
             .semantics {
                 role = Role.Button
-                contentDescription = "측정 종료. 길게 누르세요"
-                onClick(label = "측정 종료") { onStop(); true }
+                contentDescription = stopDesc
+                onClick(label = stopLabel) { onStop(); true }
             }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -333,6 +338,6 @@ fun Context.findActivity(): Activity? {
 }
 
 /** 기록하지 않고 끝났을 때 안내. 측정이 아예 시작되지 않았으면(취침 시각 전에 끔) 안내 없이 홈으로 */
-internal fun finishMessage(status: com.goyo.app.service.MeasureStatus): String? =
+internal fun finishMessage(status: com.goyo.app.service.MeasureStatus): Int? =
     if (status.finishedBeforeStart) null
-    else "측정한 시간이 1시간보다 짧아 기록하지 않았어요"
+    else R.string.measure_too_short

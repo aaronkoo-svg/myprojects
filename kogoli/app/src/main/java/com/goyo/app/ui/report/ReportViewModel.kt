@@ -47,6 +47,7 @@ class ReportViewModel @Inject constructor(
     private val player: ClipPlayer,
     private val ads: com.goyo.app.ads.AdsManager,
     private val billing: com.goyo.app.ads.BillingManager,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
     /** 리포트 카드 광고: 광고 제거를 안 샀고 낮일 때만 */
     val showNativeAd: StateFlow<Boolean> = settings.settings
@@ -107,7 +108,7 @@ class ReportViewModel @Inject constructor(
             deltaFromYesterday = previous != null && previous.date == night.date.minusDays(1),
             representatives = reps,
             playableClips = playable,
-            tags = (Labels.DEFAULT_TAGS + custom.sorted()).distinct(),
+            tags = (Labels.defaultTags(context) + custom.sorted()).distinct(),
             selectedTags = detail.tags.map { it.tag }.toSet(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

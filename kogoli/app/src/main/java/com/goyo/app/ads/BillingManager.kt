@@ -33,9 +33,9 @@ class BillingManager @Inject constructor(
 ) : PurchasesUpdatedListener {
 
     data class State(
-        val price: String = DEFAULT_PRICE,
+        val price: String = "",
         val ready: Boolean = false,
-        val message: String? = null,
+        @androidx.annotation.StringRes val message: Int? = null,
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -70,7 +70,7 @@ class BillingManager @Inject constructor(
     /** 상품 가격과 구매 상태를 다시 읽습니다(구매 복원 겸용) */
     fun refresh(userAction: Boolean = false) {
         if (!client.isReady) {
-            if (userAction) _state.value = _state.value.copy(message = "결제 서비스에 연결하지 못했어요")
+            if (userAction) _state.value = _state.value.copy(message = com.goyo.app.R.string.billing_no_connect)
             connect()
             return
         }
@@ -94,7 +94,7 @@ class BillingManager @Inject constructor(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
         ) { result, purchases ->
             if (result.responseCode != BillingClient.BillingResponseCode.OK) {
-                if (userAction) _state.value = _state.value.copy(message = "구매 내역을 확인하지 못했어요")
+                if (userAction) _state.value = _state.value.copy(message = com.goyo.app.R.string.billing_check_failed)
                 return@queryPurchasesAsync
             }
             val owned = purchases.filter { PRODUCT_ID in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED }
@@ -102,7 +102,7 @@ class BillingManager @Inject constructor(
             scope.launch {
                 settings.setAdsRemoved(owned.isNotEmpty())
                 if (userAction) {
-                    _state.value = _state.value.copy(message = if (owned.isNotEmpty()) "구매를 복원했어요" else "복원할 구매가 없어요")
+                    _state.value = _state.value.copy(message = if (owned.isNotEmpty()) com.goyo.app.R.string.billing_restored else com.goyo.app.R.string.billing_nothing)
                 }
             }
         }
@@ -111,7 +111,7 @@ class BillingManager @Inject constructor(
     fun purchase(activity: Activity) {
         val d = details
         if (!client.isReady || d == null) {
-            _state.value = _state.value.copy(message = "지금은 결제할 수 없어요. 잠시 뒤 다시 시도해 주세요")
+            _state.value = _state.value.copy(message = com.goyo.app.R.string.billing_unavailable)
             connect()
             return
         }
@@ -130,15 +130,15 @@ class BillingManager @Inject constructor(
                         acknowledge(p)
                         scope.launch {
                             settings.setAdsRemoved(true)
-                            _state.value = _state.value.copy(message = "이제 광고 없이 쓸 수 있어요")
+                            _state.value = _state.value.copy(message = com.goyo.app.R.string.billing_done)
                         }
                     } else if (p.purchaseState == Purchase.PurchaseState.PENDING) {
-                        _state.value = _state.value.copy(message = "결제가 끝나면 광고가 사라져요")
+                        _state.value = _state.value.copy(message = com.goyo.app.R.string.billing_pending)
                     }
                 }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> refresh(userAction = true)
             BillingClient.BillingResponseCode.USER_CANCELED -> Unit
-            else -> _state.value = _state.value.copy(message = "결제를 마치지 못했어요")
+            else -> _state.value = _state.value.copy(message = com.goyo.app.R.string.billing_failed)
         }
     }
 
@@ -154,6 +154,5 @@ class BillingManager @Inject constructor(
     companion object {
         const val PRODUCT_ID = "remove_ads"
         /** 가격 시험 전 값(PRD 12장) */
-        const val DEFAULT_PRICE = "4,900원"
     }
 }

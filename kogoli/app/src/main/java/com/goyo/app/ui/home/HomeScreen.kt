@@ -1,5 +1,8 @@
 package com.goyo.app.ui.home
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.goyo.app.R
 import android.Manifest
 import android.content.Context
 import android.os.BatteryManager
@@ -109,7 +112,7 @@ fun HomeScreen(
     }
 
     val today = LocalDate.now()
-    val range = "${s.times.bed}~${s.times.wake}"
+    val range = com.goyo.app.util.Formats.range(s.times.bed, s.times.wake)
     Column(Modifier.fillMaxSize().background(GoyoColor.Black).verticalScroll(rememberScrollState())) {
         // 위 라벤더 블록(시안 02: 위 여백 56, 망점 원 170dp를 오른쪽 -34, 위 26에)
         val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -122,19 +125,19 @@ fun HomeScreen(
             Column(Modifier.padding(start = ScreenPadding, end = ScreenPadding, top = topPad, bottom = 20.dp)) {
                 Text(Labels.dateLong(today), style = type.caption.copy(fontWeight = FontWeight.Bold), color = GoyoColor.Black)
                 Spacer(Modifier.height(4.dp))
-                Text("오늘 밤", style = type.displayTitle, color = GoyoColor.Black)
+                Text(stringResource(R.string.home_tonight), style = type.displayTitle, color = GoyoColor.Black)
                 Spacer(Modifier.height(22.dp))
                 Box(Modifier.fillMaxWidth().height(2.dp).background(GoyoColor.Black))
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
-                        Text("측정 시간", style = type.label, color = GoyoColor.Black)
-                        Text(range, style = type.numberLarge, color = GoyoColor.Black, maxLines = 1, softWrap = false)
+                        Text(stringResource(R.string.home_measure_time), style = type.label, color = GoyoColor.Black)
+                        Text(range, style = if (com.goyo.app.util.Formats.twelveHour) type.numberLarge.copy(fontSize = type.numberLarge.fontSize * 0.62f) else type.numberLarge, color = GoyoColor.Black, maxLines = 1, softWrap = false)
                         // 매일 오는 건 알림이고, 눌러야 시작된다는 걸 보여 줍니다
                         val sub = when {
-                            s.repeatDays.isEmpty() -> "취침 알림 꺼짐 · 직접 켜야 해요"
-                            !notificationsOn -> "알림이 꺼져 있어요 · 직접 켜야 해요"
-                            else -> "${Labels.repeat(s.repeatDays)} ${s.times.bed.minusMinutes(10)}쯤 알림 · 눌러서 시작"
+                            s.repeatDays.isEmpty() -> stringResource(R.string.home_reminder_off)
+                            !notificationsOn -> stringResource(R.string.home_notif_off)
+                            else -> stringResource(R.string.home_reminder_on, Labels.repeat(context, s.repeatDays), com.goyo.app.util.Formats.clock(s.times.bed.minusMinutes(10)))
                         }
                         if (!notificationsOn && s.repeatDays.isNotEmpty()) {
                             // 알림이 꺼져 있으면 눌러서 바로 켜러 가기
@@ -155,7 +158,7 @@ fun HomeScreen(
                             Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
                         }
                     }
-                    SmallPill("바꾸기", onChangeSetup)
+                    SmallPill(stringResource(R.string.home_change), onChangeSetup)
                 }
             }
         }
@@ -173,11 +176,11 @@ fun HomeScreen(
             Spacer(Modifier.height(14.dp))
             when {
                 status.phase.isRunning -> {
-                    PrimaryButton("측정 화면 열기", onOpenMeasure, leadingIcon = GoyoIcon.PLAY)
-                    Hint("화면을 꺼도 계속 기록해요", null)
+                    PrimaryButton(stringResource(R.string.home_open_measure), onOpenMeasure, leadingIcon = GoyoIcon.PLAY)
+                    Hint(stringResource(R.string.home_keeps_recording), null)
                 }
                 !hasMic -> {
-                    PrimaryButton("권한 허용", {
+                    PrimaryButton(stringResource(R.string.home_allow), {
                         permissions.launch(
                             buildList {
                                 add(Manifest.permission.RECORD_AUDIO)
@@ -185,22 +188,22 @@ fun HomeScreen(
                             }.toTypedArray(),
                         )
                     })
-                    Hint("마이크를 허용해야 코골이를 들을 수 있어요", null)
+                    Hint(stringResource(R.string.home_mic_needed), null)
                 }
                 else -> {
                     // 주 버튼 옆에 같은 높이의 보조 버튼(측정 테스트 → 08 소리 확인)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PrimaryButton("측정 시작", {
+                        PrimaryButton(stringResource(R.string.home_start), {
                             val wait = HomeViewModel.minutesUntilBed((nowOverride ?: LocalTime.now()), s.times.bed, s.times.wake)
                             if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(context.findActivity(), onOpenMeasure)
                         }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
-                        SecondaryButton("측정 테스트", onSoundCheck, height = 60.dp)
+                        SecondaryButton(stringResource(R.string.home_test), onSoundCheck, height = 60.dp)
                     }
                     // 매일 한 번 켜야 한다는 걸 버튼 바로 아래에서
-                    val reminder = if (s.repeatDays.isEmpty() || !notificationsOn) "알림이 꺼져 있어 직접 켜야 해요" else "안 켜면 ${s.times.bed.minusMinutes(10)}에 알려 드려요"
+                    val reminder = if (s.repeatDays.isEmpty() || !notificationsOn) stringResource(R.string.home_hint_off) else stringResource(R.string.home_hint_reminder, com.goyo.app.util.Formats.clock(s.times.bed.minusMinutes(10)))
                     Hint(
-                        "매일 밤 한 번 켜 주세요",
-                        if (charging) reminder else "$reminder · 충전기에 연결해 두세요",
+                        stringResource(R.string.home_hint_daily),
+                        if (charging) reminder else stringResource(R.string.home_hint_charge, reminder),
                     )
                 }
             }
@@ -210,18 +213,18 @@ fun HomeScreen(
 
             val list = nights
             if (list != null) {
-                Text("어젯밤", style = type.section, color = GoyoColor.Text)
+                Text(stringResource(R.string.home_last_night), style = type.section, color = GoyoColor.Text)
                 Spacer(Modifier.height(16.dp))
                 val last = list.firstOrNull()
                 if (last == null) {
                     EmptyLastNight()
                     Spacer(Modifier.height(32.dp))
-                    Text("처음이라면", style = type.section, color = GoyoColor.Text)
-                    NumberedRow(1, null, "폰은 머리에서 30~50cm 거리에")
+                    Text(stringResource(R.string.home_first_time), style = type.section, color = GoyoColor.Text)
+                    NumberedRow(1, null, stringResource(R.string.home_tip_distance))
                     Divider()
-                    NumberedRow(2, null, "마이크가 몸 쪽을 향하게, 충전기에 연결")
+                    NumberedRow(2, null, stringResource(R.string.home_tip_mic))
                     Divider()
-                    NumberedRow(3, null, "선풍기·TV 소리는 자동으로 걸러요")
+                    NumberedRow(3, null, stringResource(R.string.home_tip_filter))
                 } else {
                     LastNightRow(last) { onOpenReport(last.id) }
                     Spacer(Modifier.height(28.dp))
@@ -248,16 +251,16 @@ private fun EarlyStartDialog(waitMinutes: Long, bed: LocalTime, reminderOn: Bool
     val type = LocalGoyoType.current
     val h = waitMinutes / 60
     val m = waitMinutes % 60
-    val wait = if (m == 0L) "${h}시간" else "${h}시간 ${m}분"
+    val wait = if (m == 0L) pluralStringResource(R.plurals.hours_only, h.toInt(), h.toInt()) else pluralStringResource(R.plurals.hours_minutes, h.toInt(), h.toInt(), m.toInt())
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { androidx.compose.material3.TextButton(onStart) { Text("지금 켜 두기", color = GoyoColor.Accent) } },
-        dismissButton = { androidx.compose.material3.TextButton(onDismiss) { Text(if (reminderOn) "알림 기다리기" else "취소", color = GoyoColor.Text2) } },
-        title = { Text("$bed 까지 ${wait} 남았어요", style = type.section, color = GoyoColor.Text) },
+        confirmButton = { androidx.compose.material3.TextButton(onStart) { Text(stringResource(R.string.home_early_on), color = GoyoColor.Accent) } },
+        dismissButton = { androidx.compose.material3.TextButton(onDismiss) { Text(if (reminderOn) stringResource(R.string.home_early_wait) else stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+        title = { Text(stringResource(R.string.home_early_title, com.goyo.app.util.Formats.clock(bed), wait), style = type.section, color = GoyoColor.Text) },
         text = {
             Text(
-                "지금 켜면 그때까지 마이크를 켜 둔 채 기다려요(저장은 하지 않아요)." +
-                    if (reminderOn) " ${bed.minusMinutes(10)}쯤 알림이 오니 그때 눌러도 돼요." else "",
+                stringResource(R.string.home_early_text) + " " +
+                    if (reminderOn) stringResource(R.string.home_early_text_reminder, com.goyo.app.util.Formats.clock(bed.minusMinutes(10))) else "",
                 style = type.body,
                 color = GoyoColor.Text2,
             )
@@ -273,9 +276,9 @@ enum class TonightState { NOT_YET, ARMED, RECORDING }
 private fun TonightStatus(state: TonightState, bed: LocalTime) {
     val type = LocalGoyoType.current
     val (text, color) = when (state) {
-        TonightState.NOT_YET -> "오늘 밤 아직 안 켰어요" to GoyoColor.Text
-        TonightState.ARMED -> "오늘 밤 켜짐 · ${bed}부터 기록" to GoyoColor.Accent
-        TonightState.RECORDING -> "지금 코골이를 기록하고 있어요" to GoyoColor.Accent
+        TonightState.NOT_YET -> stringResource(R.string.home_state_not_yet) to GoyoColor.Text
+        TonightState.ARMED -> stringResource(R.string.home_state_armed, com.goyo.app.util.Formats.clock(bed)) to GoyoColor.Accent
+        TonightState.RECORDING -> stringResource(R.string.home_state_recording) to GoyoColor.Accent
     }
     Row(
         Modifier.fillMaxWidth().semantics { contentDescription = text },
@@ -314,9 +317,9 @@ private fun EmptyLastNight() {
         Box(Modifier.size(52.dp).dashedBorder(GoyoColor.Accent, 10.dp))
         Spacer(Modifier.width(16.dp))
         Column {
-            Text("아직 기록이 없어요", style = type.section, color = GoyoColor.Text)
+            Text(stringResource(R.string.home_empty_title), style = type.section, color = GoyoColor.Text)
             Spacer(Modifier.height(2.dp))
-            Text("오늘 밤 첫 기록을 만들면 아침에 첫 커버가 생겨요", style = type.bodySmall, color = GoyoColor.Text2)
+            Text(stringResource(R.string.home_empty_text), style = type.bodySmall, color = GoyoColor.Text2)
         }
     }
 }
@@ -338,7 +341,7 @@ private fun LastNightRow(night: Night, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(Labels.dateLong(night.date), style = type.section.copy(fontSize = type.section.fontSize * 1.1f), color = GoyoColor.Text)
             Text(
-                if (s.score == null) "측정 시간이 짧아요" else "${s.score}점 · 코골이 ${s.snoreMinutes}분",
+                if (s.score == null) stringResource(R.string.night_too_short) else stringResource(R.string.night_summary, s.score, s.snoreMinutes),
                 style = type.body,
                 color = GoyoColor.Text2,
             )
@@ -352,13 +355,15 @@ private fun WeekChart(days: List<WeekDay>, tonight: TonightState? = null) {
     val type = LocalGoyoType.current
     val scores = days.mapNotNull { it.score }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text("이번 주", style = type.section, color = GoyoColor.Text, modifier = Modifier.weight(1f))
-        if (scores.isNotEmpty()) Text("평균 ${scores.average().toInt()}점", style = type.body, color = GoyoColor.Text2)
+        Text(stringResource(R.string.home_this_week), style = type.section, color = GoyoColor.Text, modifier = Modifier.weight(1f))
+        if (scores.isNotEmpty()) Text(stringResource(R.string.home_week_avg, scores.average().toInt()), style = type.body, color = GoyoColor.Text2)
     }
     Spacer(Modifier.height(16.dp))
+    val noRecord = stringResource(R.string.no_record)
+    val desc = stringResource(R.string.home_week_desc, days.joinToString { "${Labels.dayShort(it.date.dayOfWeek)} ${it.score ?: noRecord}" })
     Row(
         Modifier.fillMaxWidth().height(140.dp).semantics {
-            contentDescription = "이번 주 점수: " + days.joinToString { "${Labels.dayShort(it.date.dayOfWeek)} ${it.score ?: "기록 없음"}" }
+            contentDescription = desc
         },
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.Bottom,
@@ -381,7 +386,7 @@ private fun WeekChart(days: List<WeekDay>, tonight: TonightState? = null) {
                                 .then(if (on) Modifier.border(2.dp, GoyoColor.Accent, RoundedCornerShape(4.dp)) else Modifier.dashedBorder(GoyoColor.Accent, 4.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(if (on) "켜짐" else "오늘\n밤", style = type.label, color = if (on) GoyoColor.Accent else GoyoColor.Text2, textAlign = TextAlign.Center)
+                            Text(if (on) stringResource(R.string.home_week_on) else stringResource(R.string.home_week_today), style = type.label, color = if (on) GoyoColor.Accent else GoyoColor.Text2, textAlign = TextAlign.Center)
                         }
                     }
                     d.isToday -> Box(Modifier.fillMaxWidth().height(58.dp).dashedBorder(GoyoColor.Accent, 4.dp))

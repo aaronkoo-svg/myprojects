@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity(), RootHost {
 
     override fun onResume() {
         super.onResume()
+        com.goyo.app.util.Formats.use24h = android.text.format.DateFormat.is24HourFormat(this)
         // 밤(21시~6시)에는 화면 밝기를 낮춥니다(PRD 10장). 측정 화면은 따로 더 어둡게 합니다.
         val h = LocalTime.now().hour
         val lp = window.attributes

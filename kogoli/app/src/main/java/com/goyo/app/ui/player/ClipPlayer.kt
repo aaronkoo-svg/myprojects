@@ -30,14 +30,16 @@ data class PlayerState(
     val active: Boolean get() = clip != null
     val hasPrevious: Boolean get() = index > 0
     val hasNext: Boolean get() = index < count - 1
-    val subtitle: String get() = if (count > 0) "${index + 1}/${count}번째 소리" else ""
 }
 
 /**
  * 코골이 클립 재생(기기 안 파일만). 그 밤의 소리 목록(시각 순)을 함께 받아 이전·다음으로 오갈 수 있습니다.
  */
 @Singleton
-class ClipPlayer @Inject constructor(private val repository: NightRepository) {
+class ClipPlayer @Inject constructor(
+    private val repository: NightRepository,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
+) {
     private val scope = MainScope()
     private var player: MediaPlayer? = null
     private var ticker: Job? = null
@@ -87,7 +89,7 @@ class ClipPlayer @Inject constructor(private val repository: NightRepository) {
         release()
         val file = repository.clipFile(clip)
         val index = queue.indexOfFirst { it.id == clip.id }.coerceAtLeast(0)
-        val title = "${Formats.clock(clip.startAt + 3_000)} · ${Labels.intensity(clip.intensity)}"
+        val title = "${Formats.clock(clip.startAt + 3_000)} · ${Labels.intensity(context, clip.intensity)}"
         if (!file.exists()) {
             _state.value = PlayerState()
             return

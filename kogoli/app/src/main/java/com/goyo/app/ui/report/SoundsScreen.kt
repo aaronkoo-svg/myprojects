@@ -1,5 +1,7 @@
 package com.goyo.app.ui.report
 
+import androidx.compose.ui.res.stringResource
+import com.goyo.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,23 +46,23 @@ fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
     ) {
         item {
             Spacer(Modifier.height(8.dp))
-            IconButton(GoyoIcon.BACK, "뒤로", GoyoColor.Text, onBack)
-            Text("저장된 소리", style = type.screenTitle, color = GoyoColor.Text)
+            IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
+            Text(stringResource(R.string.sounds_title), style = type.screenTitle, color = GoyoColor.Text)
             Spacer(Modifier.height(4.dp))
             Text(u.dateLabel, style = type.body, color = GoyoColor.Text2)
             Spacer(Modifier.height(12.dp))
             Text(
-                "들어 보고 코골이인지 표시해 주세요. 아니라고 표시한 소리는 점수에서 빠지고, 표시한 소리는 설정에서 학습 데이터로 보낼 수 있어요.",
+                stringResource(R.string.sounds_text),
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )
             Spacer(Modifier.height(16.dp))
-            Text("${u.items.size}개 중 ${u.labeled}개 표시함", style = type.section, color = GoyoColor.Accent)
+            Text(stringResource(R.string.sounds_progress, u.items.size, u.labeled), style = type.section, color = GoyoColor.Accent)
             Spacer(Modifier.height(8.dp))
             Divider()
             if (u.items.isEmpty()) {
                 Spacer(Modifier.height(24.dp))
-                Text("저장된 소리가 없어요", style = type.body, color = GoyoColor.Text2)
+                Text(stringResource(R.string.noclip_none), style = type.body, color = GoyoColor.Text2)
             }
         }
         items(u.items, key = { it.clip.id }) { item ->
@@ -74,15 +76,15 @@ fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
                             style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f),
                             color = if (label == SnoreLabel.NOT_SNORE) GoyoColor.Text2 else GoyoColor.Accent,
                         )
-                        Text("${Labels.intensity(item.clip.intensity)} · ${Labels.clipLength(item.clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
+                        Text("${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, item.clip.intensity)} · ${Labels.clipLength(item.clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
                     }
-                    PlayButton(playing, { vm.play(item) }, if (playing) "일시정지" else "${Formats.clock(item.clip.startAt + 3_000)} 소리 재생")
+                    PlayButton(playing, { vm.play(item) }, if (playing) stringResource(R.string.pause) else stringResource(R.string.play_sound, Formats.clock(item.clip.startAt + 3_000)))
                 }
                 if (item.event != null) {
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TagChip("코골이 맞아요", label == SnoreLabel.SNORE, onClick = { vm.label(item, SnoreLabel.SNORE) })
-                        TagChip("코골이 아니에요", label == SnoreLabel.NOT_SNORE, onClick = { vm.label(item, SnoreLabel.NOT_SNORE) })
+                        TagChip(stringResource(R.string.sounds_yes), label == SnoreLabel.SNORE, onClick = { vm.label(item, SnoreLabel.SNORE) })
+                        TagChip(stringResource(R.string.sounds_no), label == SnoreLabel.NOT_SNORE, onClick = { vm.label(item, SnoreLabel.NOT_SNORE) })
                     }
                 }
             }

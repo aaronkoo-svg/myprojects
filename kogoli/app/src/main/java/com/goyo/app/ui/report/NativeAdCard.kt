@@ -87,7 +87,7 @@ private class NativeCard(context: Context) {
             }
         }
         val badge = TextView(context).apply {
-            text = "광고"
+            text = context.getString(com.goyo.app.R.string.ad_label)
             setTextColor(colorAccent)
             typeface = bold
             textSize = 11f
@@ -132,7 +132,7 @@ private class NativeCard(context: Context) {
         advertiser.visibility = if (ad.advertiser.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE
         icon.setImageDrawable(ad.icon?.drawable)
         icon.visibility = if (ad.icon == null) android.view.View.GONE else android.view.View.VISIBLE
-        cta.text = ad.callToAction ?: "자세히 보기"
+        cta.text = ad.callToAction ?: cta.context.getString(com.goyo.app.R.string.ad_cta)
         media.mediaContent = ad.mediaContent
         media.visibility = if (ad.mediaContent == null) android.view.View.GONE else android.view.View.VISIBLE
         root.setNativeAd(ad)

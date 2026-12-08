@@ -1,5 +1,8 @@
 package com.goyo.app.ui.soundcheck
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.goyo.app.R
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,13 +90,13 @@ fun SoundCheckContent(state: LiveState, measuringNow: Boolean, hasMic: Boolean, 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(GoyoIcon.BACK, "뒤로", GoyoColor.Text, onBack)
+            IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
         }
         Column(Modifier.fillMaxWidth()) {
-            Text("소리 확인", style = type.screenTitle, color = GoyoColor.Text)
+            Text(stringResource(R.string.sound_check_title), style = type.screenTitle, color = GoyoColor.Text)
             Spacer(Modifier.height(8.dp))
             Text(
-                "폰을 잘 때 둘 자리에 놓고 코골이 소리를 내 보세요. 듣기만 하고 저장하지 않아요.",
+                stringResource(R.string.sound_check_body),
                 style = type.body,
                 color = GoyoColor.Text2,
             )
@@ -101,19 +104,19 @@ fun SoundCheckContent(state: LiveState, measuringNow: Boolean, hasMic: Boolean, 
         Spacer(Modifier.weight(1f))
 
         when {
-            measuringNow -> Notice("지금은 밤 측정 중이라 소리 확인을 쓸 수 없어요")
+            measuringNow -> Notice(stringResource(R.string.sound_check_busy))
             !hasMic -> {
-                Notice("마이크를 허용하면 바로 들어볼 수 있어요")
+                Notice(stringResource(R.string.sound_check_mic))
                 Spacer(Modifier.height(20.dp))
-                PrimaryButton("마이크 허용", onAllowMic)
+                PrimaryButton(stringResource(R.string.sound_check_allow), onAllowMic)
             }
-            state.failed -> Notice("코골이 감지를 준비하지 못했어요. 앱을 다시 열어 주세요")
+            state.failed -> Notice(stringResource(R.string.sound_check_failed))
             else -> Listening(state)
         }
 
         Spacer(Modifier.weight(1f))
         Text(
-            "이 화면을 나가면 듣기를 멈춰요.",
+            stringResource(R.string.sound_check_leave),
             style = type.caption,
             color = GoyoColor.Text2,
             textAlign = TextAlign.Center,
@@ -132,12 +135,12 @@ private fun Listening(state: LiveState) {
     val type = LocalGoyoType.current
     val snore = state.verdict == Verdict.SNORE
     val (title, sub) = when (state.verdict) {
-        Verdict.WAITING -> "준비 중" to "잠시만 기다려 주세요"
-        Verdict.QUIET -> "듣고 있어요" to "주변이 조용해요"
-        Verdict.NOT_SNORE -> "듣고 있어요" to "코골이 소리는 아니에요"
-        Verdict.SNORE -> "코골이 소리예요" to "잘 들리고 있어요"
-        Verdict.OTHER_SOUND -> "다른 소리예요" to "숨소리·기침 같은 소리는 걸러요"
-        Verdict.SPEECH -> "말소리예요" to "말소리는 기록하지 않아요"
+        Verdict.WAITING -> stringResource(R.string.verdict_wait) to stringResource(R.string.verdict_wait_sub)
+        Verdict.QUIET -> stringResource(R.string.verdict_listening) to stringResource(R.string.verdict_quiet_sub)
+        Verdict.NOT_SNORE -> stringResource(R.string.verdict_listening) to stringResource(R.string.verdict_not_snore_sub)
+        Verdict.SNORE -> stringResource(R.string.verdict_snore) to stringResource(R.string.verdict_snore_sub)
+        Verdict.OTHER_SOUND -> stringResource(R.string.verdict_other) to stringResource(R.string.verdict_other_sub)
+        Verdict.SPEECH -> stringResource(R.string.verdict_speech) to stringResource(R.string.verdict_speech_sub)
     }
     // 큰 원: 코골이일 때 라벤더로 채워짐
     Box(Modifier.size(240.dp), contentAlignment = Alignment.Center) {
@@ -166,7 +169,7 @@ private fun Listening(state: LiveState) {
     }
     Spacer(Modifier.height(20.dp))
     Text(
-        "코골이 같음 ${(state.snoreScore * 100).toInt()}%",
+        stringResource(R.string.snore_likelihood, (state.snoreScore * 100).toInt()),
         style = type.section,
         color = if (state.snoreScore >= 0.3f) GoyoColor.Accent else GoyoColor.Text2,
     )
@@ -174,13 +177,13 @@ private fun Listening(state: LiveState) {
     Bars(state)
     Spacer(Modifier.height(20.dp))
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${state.heard}번", style = type.numberMedium, color = GoyoColor.Text)
-        Text("코골이 들림", style = type.caption, color = GoyoColor.Text2)
+        Text(pluralStringResource(R.plurals.count_times, state.heard, state.heard), style = type.numberMedium, color = GoyoColor.Text)
+        Text(stringResource(R.string.snores_heard), style = type.caption, color = GoyoColor.Text2)
     }
     Spacer(Modifier.height(20.dp))
     if (state.ready) {
         StatusChip(
-            if (state.noisy) "마이크 정상 · 주변이 시끄러워요" else "마이크 정상 · 주변이 조용해요",
+            if (state.noisy) stringResource(R.string.mic_noisy) else stringResource(R.string.mic_quiet),
             color = if (state.noisy) GoyoColor.Text2 else GoyoColor.Accent,
         )
     }
@@ -188,7 +191,8 @@ private fun Listening(state: LiveState) {
 
 @Composable
 private fun Bars(state: LiveState) {
-    Canvas(Modifier.width(240.dp).height(36.dp).semantics { contentDescription = "소리 레벨. 라벤더 막대가 코골이" }) {
+    val levelDesc = stringResource(R.string.sound_level_desc)
+    Canvas(Modifier.width(240.dp).height(36.dp).semantics { contentDescription = levelDesc }) {
         val n = 32
         val gap = size.width / n
         val padded = List(n - state.levels.size) { null } + state.levels.takeLast(n)

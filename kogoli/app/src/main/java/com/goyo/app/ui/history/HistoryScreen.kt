@@ -1,5 +1,8 @@
 package com.goyo.app.ui.history
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.goyo.app.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -53,34 +56,34 @@ fun HistoryScreen(onOpenReport: (Long) -> Unit, vm: HistoryViewModel = hiltViewM
     ) {
         Spacer(Modifier.height(28.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("기록", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.3f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.history_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.3f), color = GoyoColor.Text, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
             Row(Modifier.border(1.5.dp, GoyoColor.Accent, CircleShape).padding(4.dp)) {
-                PillButton("7일", { vm.range.value = 7 }, color = GoyoColor.Accent, selected = range == 7)
-                PillButton("30일", { vm.range.value = 30 }, color = GoyoColor.Accent, selected = range == 30)
+                PillButton(pluralStringResource(R.plurals.history_range_days, 7, 7), { vm.range.value = 7 }, color = GoyoColor.Accent, selected = range == 7)
+                PillButton(pluralStringResource(R.plurals.history_range_days, 30, 30), { vm.range.value = 30 }, color = GoyoColor.Accent, selected = range == 30)
             }
         }
         val u = ui ?: return@Column
         Spacer(Modifier.height(24.dp))
         if (u.nights.isEmpty()) {
-            Text("아직 기록이 없어요", style = type.section, color = GoyoColor.Text)
-            Text("오늘 밤 측정하면 아침에 첫 기록이 생겨요", style = type.body, color = GoyoColor.Text2)
+            Text(stringResource(R.string.home_empty_title), style = type.section, color = GoyoColor.Text)
+            Text(stringResource(R.string.history_empty_text), style = type.body, color = GoyoColor.Text2)
             return@Column
         }
-        Text("${u.days}일 평균", style = type.body, color = GoyoColor.Text2)
+        Text(stringResource(R.string.history_avg, u.days), style = type.body, color = GoyoColor.Text2)
         Row(verticalAlignment = Alignment.Bottom) {
             Text("${u.average}", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.25f, lineHeight = type.displayTitle.lineHeight * 1.2f), color = GoyoColor.Accent)
-            Text("점", style = type.section, color = GoyoColor.Text2, modifier = Modifier.padding(start = 6.dp, bottom = 14.dp).weight(1f))
+            Text(stringResource(R.string.unit_points), style = type.section, color = GoyoColor.Text2, modifier = Modifier.padding(start = 6.dp, bottom = 14.dp).weight(1f))
             u.best?.let { b ->
                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 12.dp)) {
-                    Text("가장 조용한 밤", style = type.bodySmall, color = GoyoColor.Text2)
-                    Text("${Labels.dateShort(b.date)} · ${b.summary.score}점", style = type.bodySmall.copy(fontWeight = FontWeight.ExtraBold), color = GoyoColor.Accent)
+                    Text(stringResource(R.string.history_best), style = type.bodySmall, color = GoyoColor.Text2)
+                    Text(stringResource(R.string.history_best_value, Labels.dateShort(b.date), b.summary.score ?: 0), style = type.bodySmall.copy(fontWeight = FontWeight.ExtraBold), color = GoyoColor.Accent)
                 }
             }
         }
         u.compare?.let { c ->
             Spacer(Modifier.height(8.dp))
             Text(
-                "${HistoryViewModel.tagNightLabel(c.tag)} 평균 ${c.withAvg}점 · 그 외 ${c.withoutAvg}점",
+                stringResource(R.string.history_compare, tagNightLabel(androidx.compose.ui.platform.LocalContext.current, c.tag), c.withAvg, c.withoutAvg),
                 style = type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = GoyoColor.Text,
             )
@@ -104,10 +107,11 @@ fun HistoryScreen(onOpenReport: (Long) -> Unit, vm: HistoryViewModel = hiltViewM
 
 @Composable
 private fun ScoreBars(nights: List<Night>, average: Int, best: Night?) {
+    val chartDesc = stringResource(R.string.history_chart_desc, average, nights.joinToString { "${Labels.dateShort(it.date)} ${it.summary.score}" })
     val latest = nights.lastOrNull()
     Canvas(
         Modifier.fillMaxWidth().height(190.dp).semantics {
-            contentDescription = "점수 그래프, 평균 ${average}점. " + nights.joinToString { "${Labels.dateShort(it.date)} ${it.summary.score}점" }
+            contentDescription = chartDesc
         },
     ) {
         val n = nights.size
@@ -145,9 +149,22 @@ private fun NightRow(night: Night, best: Boolean, onClick: () -> Unit) {
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(Labels.dateLong(night.date), style = type.section, color = GoyoColor.Text)
-            Text("코골이 ${s.snoreMinutes}분", style = type.bodySmall, color = GoyoColor.Text2)
+            Text(stringResource(R.string.history_snore_min, s.snoreMinutes), style = type.bodySmall, color = GoyoColor.Text2)
         }
         Text("${s.score}", style = type.numberMedium, color = if (best) GoyoColor.Accent else GoyoColor.Text)
-        Text("점", style = type.label, color = GoyoColor.Text2, modifier = Modifier.padding(start = 2.dp, top = 10.dp))
+        Text(stringResource(R.string.unit_points), style = type.label, color = GoyoColor.Text2, modifier = Modifier.padding(start = 2.dp, top = 10.dp))
     }
+}
+
+/** 태그 비교 줄의 앞부분: 술 마신 밤 / Nights after drinking. 기본 태그가 아니면 '태그' 밤 */
+internal fun tagNightLabel(c: android.content.Context, tag: String): String {
+    val pairs = listOf(
+        R.string.tag_drank to R.string.tagnight_drank,
+        R.string.tag_tired to R.string.tagnight_tired,
+        R.string.tag_stuffy to R.string.tagnight_stuffy,
+        R.string.tag_side to R.string.tagnight_side,
+        R.string.tag_late to R.string.tagnight_late,
+    )
+    val hit = pairs.firstOrNull { c.getString(it.first) == tag }
+    return if (hit != null) c.getString(hit.second) else c.getString(R.string.tagnight_other, tag)
 }

@@ -158,6 +158,7 @@ fun SmallPill(text: String, onClick: () -> Unit, color: Color = GoyoColor.Black,
 @Composable
 fun TagChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     val type = LocalGoyoType.current
+    val selectedText = androidx.compose.ui.res.stringResource(com.goyo.app.R.string.selected)
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -165,7 +166,7 @@ fun TagChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modi
             .background(if (selected) GoyoColor.Accent else Color.Transparent)
             .border(1.5.dp, if (selected) GoyoColor.Accent else GoyoColor.BorderMuted, CircleShape)
             .clickable(role = Role.Checkbox, onClick = onClick)
-            .semantics { this.contentDescription = if (selected) "$text, 선택됨" else text }
+            .semantics { this.contentDescription = if (selected) text + selectedText else text }
             .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -285,7 +286,7 @@ fun NumberedRow(number: Int, title: String?, body: String, numberColor: Color = 
 fun Divider(color: Color = GoyoColor.Divider) = HorizontalDivider(thickness = 1.dp, color = color)
 
 /** 하단 탭: 오늘 밤 · 기록 · 설정 */
-enum class Tab(val label: String, val icon: GoyoIcon) { TONIGHT("오늘 밤", GoyoIcon.MOON), HISTORY("기록", GoyoIcon.CHART), SETTINGS("설정", GoyoIcon.SUN) }
+enum class Tab(@androidx.annotation.StringRes val label: Int, val icon: GoyoIcon) { TONIGHT(com.goyo.app.R.string.tab_tonight, GoyoIcon.MOON), HISTORY(com.goyo.app.R.string.history_title, GoyoIcon.CHART), SETTINGS(com.goyo.app.R.string.settings_title, GoyoIcon.SUN) }
 
 @Composable
 fun BottomTabs(selected: Tab?, onSelect: (Tab) -> Unit) {
@@ -296,18 +297,20 @@ fun BottomTabs(selected: Tab?, onSelect: (Tab) -> Unit) {
             Tab.entries.forEach { tab ->
                 val on = tab == selected
                 val color = if (on) GoyoColor.Accent else GoyoColor.Text2
+                val label = androidx.compose.ui.res.stringResource(tab.label)
+                val selectedText = androidx.compose.ui.res.stringResource(com.goyo.app.R.string.selected)
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 56.dp)
                         .clickable(role = Role.Tab) { onSelect(tab) }
-                        .semantics { contentDescription = tab.label + if (on) ", 선택됨" else "" },
+                        .semantics { contentDescription = label + if (on) selectedText else "" },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
                     Icon(tab.icon, color, size = 22.dp)
                     Spacer(Modifier.height(4.dp))
-                    Text(tab.label, style = type.label, color = color, textAlign = TextAlign.Center)
+                    Text(label, style = type.label, color = color, textAlign = TextAlign.Center)
                 }
             }
         }

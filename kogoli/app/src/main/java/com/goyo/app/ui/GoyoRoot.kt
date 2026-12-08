@@ -251,19 +251,19 @@ fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onPrevious: () -> Unit,
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(state.title, style = type.section, color = GoyoColor.Black, maxLines = 1)
-                    Text(state.subtitle, style = type.caption, color = GoyoColor.Black, maxLines = 1)
+                    Text(if (state.count > 0) androidx.compose.ui.res.stringResource(com.goyo.app.R.string.player_position, state.index + 1, state.count) else "", style = type.caption, color = GoyoColor.Black, maxLines = 1)
                 }
                 val dim = GoyoColor.Black.copy(alpha = 0.3f)
                 IconButton(
-                    GoyoIcon.PREV, "이전 소리", if (state.hasPrevious) GoyoColor.Black else dim,
+                    GoyoIcon.PREV, androidx.compose.ui.res.stringResource(com.goyo.app.R.string.player_prev), if (state.hasPrevious) GoyoColor.Black else dim,
                     { if (state.hasPrevious) onPrevious() }, iconSize = 18.dp,
                 )
-                IconButton(if (state.playing) GoyoIcon.PAUSE else GoyoIcon.PLAY, if (state.playing) "일시정지" else "재생", GoyoColor.Black, onToggle, iconSize = 20.dp)
+                IconButton(if (state.playing) GoyoIcon.PAUSE else GoyoIcon.PLAY, androidx.compose.ui.res.stringResource(if (state.playing) com.goyo.app.R.string.pause else com.goyo.app.R.string.player_play), GoyoColor.Black, onToggle, iconSize = 20.dp)
                 IconButton(
-                    GoyoIcon.NEXT, "다음 소리", if (state.hasNext) GoyoColor.Black else dim,
+                    GoyoIcon.NEXT, androidx.compose.ui.res.stringResource(com.goyo.app.R.string.player_next), if (state.hasNext) GoyoColor.Black else dim,
                     { if (state.hasNext) onNext() }, iconSize = 18.dp,
                 )
-                IconButton(GoyoIcon.CLOSE, "재생 닫기", GoyoColor.Black, onClose, iconSize = 16.dp)
+                IconButton(GoyoIcon.CLOSE, androidx.compose.ui.res.stringResource(com.goyo.app.R.string.player_close), GoyoColor.Black, onClose, iconSize = 16.dp)
             }
             val frac = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
             Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(3.dp).background(GoyoColor.Black))
