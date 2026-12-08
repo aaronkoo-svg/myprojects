@@ -164,7 +164,6 @@ fun HomeScreen(
         val tonight = when {
             status.phase == com.goyo.app.service.MeasurePhase.STANDBY -> TonightState.ARMED
             status.phase.isRunning -> TonightState.RECORDING
-            nights?.firstOrNull()?.date == today.minusDays(1) && nowTime.hour in 6..17 -> TonightState.DONE
             else -> TonightState.NOT_YET
         }
         Column(Modifier.padding(horizontal = ScreenPadding)) {
@@ -202,7 +201,7 @@ fun HomeScreen(
                     // 매일 한 번 켜야 한다는 걸 버튼 바로 아래에서
                     val reminder = if (s.repeatDays.isEmpty() || !notificationsOn) "알림이 꺼져 있어 직접 켜야 해요" else "안 켜면 ${s.times.bed.minusMinutes(10)}에 알려 드려요"
                     Hint(
-                        if (tonight == TonightState.DONE) "오늘 밤에도 한 번 켜 주세요" else "매일 밤 한 번 켜 주세요",
+                        "매일 밤 한 번 켜 주세요",
                         if (charging) reminder else "$reminder · 충전기에 연결해 두세요",
                     )
                 }
@@ -269,8 +268,8 @@ private fun EarlyStartDialog(waitMinutes: Long, bed: LocalTime, reminderOn: Bool
     )
 }
 
-/** 오늘 밤 측정 상태: 아직 안 켬 / 켬(대기) / 기록 중 / 어젯밤 기록 완료(아침~오후) */
-enum class TonightState { NOT_YET, ARMED, RECORDING, DONE }
+/** 오늘 밤 측정 상태: 아직 안 켬 / 켬(대기) / 기록 중 */
+enum class TonightState { NOT_YET, ARMED, RECORDING }
 
 @Composable
 private fun TonightStatus(state: TonightState, bed: LocalTime) {
@@ -279,7 +278,6 @@ private fun TonightStatus(state: TonightState, bed: LocalTime) {
         TonightState.NOT_YET -> "오늘 밤 아직 안 켰어요" to GoyoColor.Text
         TonightState.ARMED -> "오늘 밤 켜짐 · ${bed}부터 기록" to GoyoColor.Accent
         TonightState.RECORDING -> "지금 코골이를 기록하고 있어요" to GoyoColor.Accent
-        TonightState.DONE -> "어젯밤 기록 완료" to GoyoColor.Text
     }
     Row(
         Modifier.fillMaxWidth().semantics { contentDescription = text },
@@ -290,15 +288,6 @@ private fun TonightStatus(state: TonightState, bed: LocalTime) {
             when (state) {
                 TonightState.NOT_YET -> drawCircle(GoyoColor.Text2, r, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
                 TonightState.ARMED, TonightState.RECORDING -> drawCircle(GoyoColor.Accent, r)
-                TonightState.DONE -> {
-                    drawCircle(GoyoColor.Accent, r)
-                    val p = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(size.width * 0.28f, size.height * 0.52f)
-                        lineTo(size.width * 0.44f, size.height * 0.68f)
-                        lineTo(size.width * 0.74f, size.height * 0.36f)
-                    }
-                    drawPath(p, GoyoColor.Black, style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                }
             }
         }
         Spacer(Modifier.width(10.dp))
