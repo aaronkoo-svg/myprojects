@@ -33,11 +33,10 @@ fun Icon(icon: GoyoIcon, color: Color, modifier: Modifier = Modifier, size: Dp =
         }
         when (icon) {
             GoyoIcon.MOON -> {
-                val path = Path().apply {
-                    addArc(Rect(p(0.18f, 0.14f), p(0.86f, 0.86f).let { androidx.compose.ui.geometry.Size(it.x - 0.18f * w, it.y - 0.14f * w) }), 60f, 260f)
-                }
-                drawPath(path, color, style = s)
-                drawArc(color, 300f, -240f, false, topLeft = p(0.40f, 0.12f), size = androidx.compose.ui.geometry.Size(0.42f * w, 0.42f * w), style = s)
+                // 초승달: 원에서 오른쪽 위로 비껴 놓은 원을 뺀 모양의 테두리
+                val outer = Path().apply { addOval(Rect(p(0.16f, 0.16f), androidx.compose.ui.geometry.Size(0.68f * w, 0.68f * w))) }
+                val bite = Path().apply { addOval(Rect(p(0.36f, 0.06f), androidx.compose.ui.geometry.Size(0.6f * w, 0.6f * w))) }
+                drawPath(Path.combine(androidx.compose.ui.graphics.PathOperation.Difference, outer, bite), color, style = s)
             }
             GoyoIcon.CHART -> {
                 drawLine(color, p(0.25f, 0.82f), p(0.25f, 0.50f), s.width, StrokeCap.Round)

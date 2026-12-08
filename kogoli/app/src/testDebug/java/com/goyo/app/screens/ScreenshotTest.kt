@@ -264,6 +264,10 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w390dp-h120dp-xhdpi")
+    fun tabs() = shoot("tabs") { com.goyo.app.ui.components.BottomTabs(com.goyo.app.ui.components.Tab.TONIGHT) {} }
+
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {
