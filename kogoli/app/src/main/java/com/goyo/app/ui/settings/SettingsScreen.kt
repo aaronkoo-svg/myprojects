@@ -1,7 +1,6 @@
 package com.goyo.app.ui.settings
 
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -118,14 +117,6 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Item("구매 복원", null) { vm.restore() }
         Item("측정 방식 안내", null) { dialog = Dialog.HOW }
         Item("개인정보 처리방침", null) { dialog = Dialog.PRIVACY }
-        Item("문의", null) {
-            context.startActivity(
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, "고요 문의 (버전 ${BuildConfig.VERSION_NAME})"),
-                    "문의",
-                ),
-            )
-        }
         // 개발용 빌드는 어느 커밋으로 만들었는지도 보여 줍니다
         Item("버전", if (BuildConfig.DEBUG) "${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_HASH})" else BuildConfig.VERSION_NAME, onClick = null)
         if (BuildConfig.DEBUG) Item("밤샘 시험 화면(개발용)", null, onClick = onOpenDebug)
