@@ -1,0 +1,93 @@
+package com.goyo.app.ui.report
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goyo.app.data.SnoreLabel
+import com.goyo.app.ui.Labels
+import com.goyo.app.ui.components.Divider
+import com.goyo.app.ui.components.GoyoIcon
+import com.goyo.app.ui.components.IconButton
+import com.goyo.app.ui.components.PlayButton
+import com.goyo.app.ui.components.ScreenPadding
+import com.goyo.app.ui.components.TagChip
+import com.goyo.app.ui.theme.GoyoColor
+import com.goyo.app.ui.theme.LocalGoyoType
+import com.goyo.app.util.Formats
+
+/** 저장된 소리 모두 듣기: 코골이 맞음/아님 표시. 아님은 점수에서 빠지고, 표시는 학습 데이터로 보낼 수 있음 */
+@Composable
+fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
+    val type = LocalGoyoType.current
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val player by vm.playerState.collectAsStateWithLifecycle()
+    val u = ui ?: return
+    LazyColumn(
+        Modifier.fillMaxSize().background(GoyoColor.Black).statusBarsPadding().padding(horizontal = ScreenPadding),
+    ) {
+        item {
+            Spacer(Modifier.height(8.dp))
+            IconButton(GoyoIcon.BACK, "뒤로", GoyoColor.Text, onBack)
+            Text("저장된 소리", style = type.screenTitle, color = GoyoColor.Text)
+            Spacer(Modifier.height(4.dp))
+            Text(u.dateLabel, style = type.body, color = GoyoColor.Text2)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "들어 보고 코골이인지 표시해 주세요. 아니라고 표시한 소리는 점수에서 빠지고, 표시한 소리는 설정에서 학습 데이터로 보낼 수 있어요.",
+                style = type.bodySmall,
+                color = GoyoColor.Text2,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text("${u.items.size}개 중 ${u.labeled}개 표시함", style = type.section, color = GoyoColor.Accent)
+            Spacer(Modifier.height(8.dp))
+            Divider()
+            if (u.items.isEmpty()) {
+                Spacer(Modifier.height(24.dp))
+                Text("저장된 소리가 없어요", style = type.body, color = GoyoColor.Text2)
+            }
+        }
+        items(u.items, key = { it.clip.id }) { item ->
+            val playing = player.clip?.id == item.clip.id && player.playing
+            val label = item.event?.userLabel
+            Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            Formats.clock(item.clip.startAt + 3_000),
+                            style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f),
+                            color = if (label == SnoreLabel.NOT_SNORE) GoyoColor.Text2 else GoyoColor.Accent,
+                        )
+                        Text("${Labels.intensity(item.clip.intensity)} · ${Labels.clipLength(item.clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
+                    }
+                    PlayButton(playing, { vm.play(item) }, if (playing) "일시정지" else "${Formats.clock(item.clip.startAt + 3_000)} 소리 재생")
+                }
+                if (item.event != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TagChip("코골이 맞아요", label == SnoreLabel.SNORE, onClick = { vm.label(item, SnoreLabel.SNORE) })
+                        TagChip("코골이 아니에요", label == SnoreLabel.NOT_SNORE, onClick = { vm.label(item, SnoreLabel.NOT_SNORE) })
+                    }
+                }
+            }
+            Divider()
+        }
+        item { Spacer(Modifier.height(32.dp)) }
+    }
+}

@@ -1,0 +1,64 @@
+package com.goyo.app.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.goyo.app.data.Night
+import com.goyo.app.data.NightRepository
+import com.goyo.app.data.Settings
+import com.goyo.app.data.SettingsRepository
+import com.goyo.app.service.MeasureStatus
+import com.goyo.app.service.MeasureStatusHolder
+import com.goyo.app.service.NightController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+data class WeekDay(val date: LocalDate, val score: Int?, val isToday: Boolean, val isYesterday: Boolean)
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    settingsRepository: SettingsRepository,
+    statusHolder: MeasureStatusHolder,
+    repository: NightRepository,
+    private val controller: NightController,
+) : ViewModel() {
+    val settings: StateFlow<Settings?> = settingsRepository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val status: StateFlow<MeasureStatus> = statusHolder.status
+
+    /** 끝난 밤(최신순) */
+    val nights: StateFlow<List<Night>?> = repository.finished(30)
+        .map { list -> list.map { NightRepository.toNight(it) }.filter { !it.summary.tooShort } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun hasMic() = controller.hasMicPermission()
+
+    fun start(onStarted: () -> Unit) = viewModelScope.launch {
+        if (controller.startTonight()) onStarted()
+    }
+
+    companion object Wait {
+        /** 측정 시작까지 이보다 많이 남았으면 켜기 전에 한 번 묻습니다(마이크를 오래 켜 두게 되니까) */
+        const val CONFIRM_IF_WAIT_MIN = 120L
+
+        /** 지금 켜면 측정 시작(정한 시간부터: 취침 시각)까지 남은 분. 측정 시간 안이면 0 */
+        fun minutesUntilBed(now: java.time.LocalTime, bed: java.time.LocalTime, wake: java.time.LocalTime): Long {
+            if (com.goyo.app.ui.home.isWithin(now, bed, wake)) return 0
+            val diff = java.time.Duration.between(now, bed).toMinutes()
+            return if (diff < 0) diff + 24 * 60 else diff
+        }
+    }
+
+    object Week {
+        /** 오늘까지 7일. 같은 날짜에 여러 밤이면 최신 것 */
+        fun week(nights: List<Night>, today: LocalDate = LocalDate.now()): List<WeekDay> =
+            (6 downTo 0).map { back ->
+                val d = today.minusDays(back.toLong())
+                WeekDay(d, nights.firstOrNull { it.date == d }?.summary?.score, back == 0, back == 1)
+            }
+    }
+}

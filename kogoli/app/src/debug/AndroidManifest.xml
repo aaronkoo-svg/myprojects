@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- 화면 스냅샷 테스트 전용(디버그 빌드에만) -->
+        <activity android:name=".HiltTestActivity" android:exported="false" />
+    </application>
+</manifest>

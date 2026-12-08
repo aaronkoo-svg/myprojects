@@ -1,0 +1,279 @@
+package com.goyo.app.ui
+
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.goyo.app.debug.NightDebugScreen
+import com.goyo.app.ui.components.ArtShape
+import com.goyo.app.ui.components.BottomTabs
+import com.goyo.app.ui.components.GoyoIcon
+import com.goyo.app.ui.components.IconButton
+import com.goyo.app.ui.components.Tab
+import com.goyo.app.ui.components.drawHalftone
+import com.goyo.app.ui.history.HistoryScreen
+import com.goyo.app.ui.home.HomeScreen
+import com.goyo.app.ui.measure.MeasureScreen
+import com.goyo.app.ui.onboarding.OnboardingScreen
+import com.goyo.app.ui.onboarding.SetupScreen
+import com.goyo.app.ui.onboarding.SplashScreen
+import com.goyo.app.ui.player.PlayerState
+import com.goyo.app.ui.report.ReportScreen
+import com.goyo.app.ui.settings.SettingsScreen
+import com.goyo.app.ui.soundcheck.SoundCheckScreen
+import com.goyo.app.ui.theme.GoyoColor
+import com.goyo.app.ui.theme.LocalGoyoType
+import kotlinx.coroutines.delay
+
+/** 알림·시스템에서 들어온 요청 */
+sealed interface LaunchAction {
+    data object StartTonight : LaunchAction
+    data class Restart(val sessionId: Long, val bedAt: Long, val wakeAt: Long, val mode: String) : LaunchAction
+    data class OpenReport(val sessionId: Long) : LaunchAction
+    data object OpenMeasure : LaunchAction
+    data object OpenHome : LaunchAction
+}
+
+object Routes {
+    const val SPLASH = "splash"
+    const val ONBOARDING = "onboarding"
+    const val TONIGHT = "tonight"
+    const val HISTORY = "history"
+    const val SETTINGS = "settings"
+    const val SETUP = "setup"
+    const val MEASURE = "measure"
+    const val REPORT = "report/{id}"
+    const val DEBUG = "debug"
+    const val SOUND_CHECK = "soundcheck"
+    const val SOUNDS = "report/{id}/sounds"
+    fun sounds(id: Long) = "report/$id/sounds"
+    fun report(id: Long) = "report/$id"
+}
+
+/** 루트가 활동(Activity)에 부탁하는 일 */
+interface RootHost {
+    suspend fun onboardingDone(): Boolean
+    /** 측정 켜기(알림에서). 성공하면 true */
+    suspend fun startTonight(): Boolean
+    fun resume(action: LaunchAction.Restart): Boolean
+    /** 앱 오프닝 광고(규칙에 맞을 때만). 끝나면 onDone */
+    fun maybeShowAd(measuringVisible: Boolean, onDone: () -> Unit)
+}
+
+@Composable
+fun GoyoRoot(
+    host: RootHost,
+    action: LaunchAction?,
+    onActionHandled: () -> Unit,
+    player: PlayerState,
+    onPlayerToggle: () -> Unit,
+    onPlayerPrevious: () -> Unit,
+    onPlayerNext: () -> Unit,
+    onPlayerClose: () -> Unit,
+) {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    var ready by remember { mutableStateOf(false) }
+
+    // 스플래시 → 온보딩 또는 홈
+    LaunchedEffect(Unit) {
+        delay(700)
+        val done = host.onboardingDone()
+        nav.navigate(if (done) Routes.TONIGHT else Routes.ONBOARDING) { popUpTo(Routes.SPLASH) { inclusive = true } }
+        ready = true
+        if (done && action == null) host.maybeShowAd(false) {}
+    }
+
+    // 알림에서 들어온 요청
+    LaunchedEffect(action, ready) {
+        val a = action ?: return@LaunchedEffect
+        if (!ready) return@LaunchedEffect
+        if (!host.onboardingDone()) {
+            onActionHandled()
+            return@LaunchedEffect
+        }
+        when (a) {
+            LaunchAction.StartTonight -> if (host.startTonight()) {
+                // 측정을 먼저 켜고 광고, 그다음 측정 화면
+                host.maybeShowAd(false) { nav.navigateSingle(Routes.MEASURE) }
+            }
+            is LaunchAction.Restart -> if (host.resume(a)) nav.navigateSingle(Routes.MEASURE)
+            is LaunchAction.OpenReport -> nav.navigateSingle(Routes.report(a.sessionId))
+            LaunchAction.OpenMeasure -> nav.navigateSingle(Routes.MEASURE)
+            LaunchAction.OpenHome -> nav.navigateTab(Routes.TONIGHT)
+        }
+        onActionHandled()
+    }
+
+    // 백그라운드에서 돌아올 때 광고(측정 화면·온보딩 제외)
+    var firstStart by remember { mutableStateOf(true) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (firstStart) {
+            firstStart = false
+        } else if (ready && route != null && route != Routes.MEASURE && route != Routes.ONBOARDING && route != Routes.SPLASH && action == null) {
+            host.maybeShowAd(false) {}
+        }
+    }
+
+    val tab = when {
+        route == Routes.TONIGHT -> Tab.TONIGHT
+        route == Routes.HISTORY -> Tab.HISTORY
+        route == Routes.SETTINGS -> Tab.SETTINGS
+        route == Routes.REPORT || route == Routes.SOUNDS -> Tab.TONIGHT
+        else -> null
+    }
+    val showTabs = route in setOf(Routes.TONIGHT, Routes.HISTORY, Routes.SETTINGS, Routes.REPORT, Routes.SOUNDS)
+
+    Scaffold(
+        containerColor = GoyoColor.Black,
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (showTabs) {
+                Column {
+                    if (player.active) MiniPlayer(player, onPlayerToggle, onPlayerPrevious, onPlayerNext, onPlayerClose)
+                    BottomTabs(if (route == Routes.REPORT || route == Routes.SOUNDS) null else tab) { t ->
+                        nav.navigateTab(
+                            when (t) {
+                                Tab.TONIGHT -> Routes.TONIGHT
+                                Tab.HISTORY -> Routes.HISTORY
+                                Tab.SETTINGS -> Routes.SETTINGS
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = Routes.SPLASH,
+            modifier = Modifier.padding(padding),
+            enterTransition = { fadeIn(tween(200)) },
+            exitTransition = { fadeOut(tween(200)) },
+        ) {
+            composable(Routes.SPLASH, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) { SplashScreen() }
+            composable(Routes.ONBOARDING) {
+                OnboardingScreen(onDone = { nav.navigate(Routes.TONIGHT) { popUpTo(Routes.ONBOARDING) { inclusive = true } } })
+            }
+            composable(Routes.TONIGHT) {
+                HomeScreen(
+                    onOpenMeasure = { nav.navigateSingle(Routes.MEASURE) },
+                    onOpenReport = { nav.navigateSingle(Routes.report(it)) },
+                    onChangeSetup = { nav.navigateSingle(Routes.SETUP) },
+                    onSoundCheck = { nav.navigateSingle(Routes.SOUND_CHECK) },
+                )
+            }
+            composable(Routes.HISTORY) { HistoryScreen(onOpenReport = { nav.navigateSingle(Routes.report(it)) }) }
+            composable(Routes.SETTINGS) { SettingsScreen(onOpenDebug = { nav.navigateSingle(Routes.DEBUG) }) }
+            composable(Routes.SETUP) { SetupScreen(onDone = { nav.popBackStack() }) }
+            composable(Routes.MEASURE) {
+                MeasureScreen(onFinished = { id ->
+                    if (id != null) {
+                        nav.navigate(Routes.report(id)) { popUpTo(Routes.TONIGHT) }
+                    } else {
+                        nav.navigateTab(Routes.TONIGHT)
+                    }
+                })
+            }
+            composable(Routes.REPORT, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                ReportScreen(
+                    onBack = { if (!nav.popBackStack()) nav.navigateTab(Routes.TONIGHT) },
+                    onOpenSounds = { nav.navigateSingle(Routes.sounds(it)) },
+                )
+            }
+            composable(Routes.DEBUG) { NightDebugScreen() }
+            composable(Routes.SOUNDS, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                com.goyo.app.ui.report.SoundsScreen(onBack = { nav.popBackStack() })
+            }
+            composable(Routes.SOUND_CHECK) { SoundCheckScreen(onBack = { nav.popBackStack() }) }
+        }
+    }
+}
+
+private fun NavHostController.navigateSingle(route: String) = navigate(route) { launchSingleTop = true }
+
+private fun NavHostController.navigateTab(route: String) = navigate(route) {
+    popUpTo(Routes.TONIGHT) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
+/** 재생 중 미니 플레이어(라벤더). 하단 탭 위. 이전·다음으로 그 밤의 소리를 시각 순으로 오갑니다 */
+@Composable
+fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
+    val type = LocalGoyoType.current
+    Box(Modifier.fillMaxWidth().background(GoyoColor.Black).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GoyoColor.Accent)) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(GoyoColor.Black)) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val d = size.width * 0.6f
+                        drawHalftone(ArtShape.DISC, Rect(Offset((size.width - d) / 2, (size.height - d) / 2), Size(d, d)))
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(state.title, style = type.section, color = GoyoColor.Black, maxLines = 1)
+                    Text(state.subtitle, style = type.caption, color = GoyoColor.Black, maxLines = 1)
+                }
+                val dim = GoyoColor.Black.copy(alpha = 0.3f)
+                IconButton(
+                    GoyoIcon.PREV, "이전 소리", if (state.hasPrevious) GoyoColor.Black else dim,
+                    { if (state.hasPrevious) onPrevious() }, iconSize = 18.dp,
+                )
+                IconButton(if (state.playing) GoyoIcon.PAUSE else GoyoIcon.PLAY, if (state.playing) "일시정지" else "재생", GoyoColor.Black, onToggle, iconSize = 20.dp)
+                IconButton(
+                    GoyoIcon.NEXT, "다음 소리", if (state.hasNext) GoyoColor.Black else dim,
+                    { if (state.hasNext) onNext() }, iconSize = 18.dp,
+                )
+                IconButton(GoyoIcon.CLOSE, "재생 닫기", GoyoColor.Black, onClose, iconSize = 16.dp)
+            }
+            val frac = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
+            Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(3.dp).background(GoyoColor.Black))
+        }
+    }
+}

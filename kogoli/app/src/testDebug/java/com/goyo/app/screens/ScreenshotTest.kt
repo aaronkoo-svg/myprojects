@@ -1,0 +1,293 @@
+package com.goyo.app.screens
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.goyo.app.HiltTestActivity
+import com.goyo.app.data.ClipEntity
+import com.goyo.app.data.EndReason
+import com.goyo.app.data.InterruptionCause
+import com.goyo.app.data.InterruptionEntity
+import com.goyo.app.data.MeasureMode
+import com.goyo.app.data.NightRepository
+import com.goyo.app.data.NightTagEntity
+import com.goyo.app.data.SessionDao
+import com.goyo.app.data.SessionEntity
+import com.goyo.app.data.SettingsRepository
+import com.goyo.app.data.SnoreEventEntity
+import com.goyo.app.service.LevelBar
+import com.goyo.app.service.MeasurePhase
+import com.goyo.app.service.MeasureStatus
+import com.goyo.app.service.MeasureStatusHolder
+import com.goyo.app.ui.history.HistoryScreen
+import com.goyo.app.ui.home.HomeScreen
+import com.goyo.app.ui.measure.MeasureScreen
+import com.goyo.app.ui.onboarding.OnboardingScreen
+import com.goyo.app.ui.onboarding.SetupScreen
+import com.goyo.app.ui.onboarding.SplashScreen
+import com.goyo.app.ui.report.ReportScreen
+import com.goyo.app.ui.settings.SettingsScreen
+import com.goyo.app.ui.theme.GoyoTheme
+import com.goyo.detector.Intensity
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
+import kotlin.random.Random
+
+/**
+ * 시안과 나란히 비교할 화면 스냅샷. 결과: app/build/screenshots 폴더의 PNG (390dp 너비, 2배 = 780px, 시안과 같은 크기)
+ * 실행: ./gradlew :app:testDebugUnitTest --tests '*ScreenshotTest*'
+ */
+@HiltAndroidTest
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = HiltTestApplication::class, sdk = [35], qualifiers = "w390dp-h844dp-xhdpi")
+class ScreenshotTest {
+    @get:Rule(order = 0) val hilt = HiltAndroidRule(this)
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<HiltTestActivity>()
+
+    @Inject lateinit var dao: SessionDao
+    @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var repository: NightRepository
+    @Inject lateinit var status: MeasureStatusHolder
+
+    private val zone = ZoneId.systemDefault()
+    private val out = "build/screenshots"
+    private var lastNightId = 0L
+    private var interruptedId = 0L
+
+    @Before
+    fun setUp() {
+        hilt.inject()
+    }
+
+    private fun seed(nights: Int = 30) = runBlocking {
+        settings.setOnboardingDone()
+        val today = LocalDate.now(zone)
+        val rnd = Random(4)
+        for (back in nights downTo 1) {
+            val date = today.minusDays(back.toLong())
+            val start = date.atTime(LocalTime.of(23, 41)).atZone(zone).toInstant().toEpochMilli()
+            val end = start + 437 * 60_000L
+            val id = dao.insert(
+                SessionEntity(
+                    startedAt = start, bedAt = start, wakeAt = end, mode = MeasureMode.SCHEDULED,
+                    measureStartedAt = start, endedAt = end, endReason = EndReason.WAKE_TIME, lastHeartbeatAt = end,
+                ),
+            )
+            // 마지막 밤은 PRD 예시(약 10·중 20·강 8분 → 72점), 나머지는 무작위
+            val (low, mid, high) = if (back == 1) Triple(10, 20, 8) else Triple(rnd.nextInt(4, 20), rnd.nextInt(5, 25), rnd.nextInt(0, 10))
+            var minute = 40
+            fun add(count: Int, intensity: Intensity, peak: Float) {
+                repeat(count) {
+                    minute += if (it % 6 == 0) rnd.nextInt(8, 30) else 1
+                    val t = start + (minute % 430) * 60_000L + 5_000
+                    runBlocking { dao.insertEvent(SnoreEventEntity(sessionId = id, startAt = t, endAt = t + 1_500, intensity = intensity, peakDb = peak + rnd.nextFloat(), backgroundDb = -60f)) }
+                }
+            }
+            add(low, Intensity.LOW, -52f)
+            add(mid, Intensity.MID, -42f)
+            add(high, Intensity.HIGH, -30f)
+            if (back % 4 == 0 || back == 1) dao.addTag(NightTagEntity(id, "술 마심"))
+            if (back == 1) {
+                lastNightId = id
+                dao.addTag(NightTagEntity(id, "코막힘"))
+                listOf(-20f, -24f, -27f).forEachIndexed { i, db ->
+                    val t = start + (200 + i * 70) * 60_000L
+                    val ev = dao.insertEvent(SnoreEventEntity(sessionId = id, startAt = t, endAt = t + 1_500, intensity = if (i == 0) Intensity.HIGH else Intensity.MID, peakDb = db, backgroundDb = -60f, clipStatus = com.goyo.app.data.ClipStatus.SAVED))
+                    val f = File(repository.clipsDir, "clip-$id-$i.m4a").apply { writeText("x") }
+                    dao.insertClip(ClipEntity(sessionId = id, eventId = ev, startAt = t - 3_000, durationMs = 10_000, fileName = f.name, intensity = if (i == 0) Intensity.HIGH else Intensity.MID, peakDb = db, createdAt = end))
+                }
+            }
+            if (back == 3) {
+                interruptedId = id
+                val a = date.plusDays(1).atTime(2, 10).atZone(zone).toInstant().toEpochMilli()
+                dao.insertInterruption(InterruptionEntity(sessionId = id, startAt = a, endAt = a + 30 * 60_000L, cause = InterruptionCause.PROCESS_DEATH))
+            }
+        }
+    }
+
+    private fun shoot(name: String, waitForText: String? = null, content: @Composable () -> Unit) {
+        if (waitForText == null) compose.mainClock.autoAdvance = false
+        compose.setContent { GoyoTheme { content() } }
+        if (waitForText != null) {
+            compose.waitUntil(10_000) { compose.onAllNodesWithText(waitForText, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        } else {
+            compose.mainClock.advanceTimeBy(1_500)
+        }
+        compose.onRoot().captureRoboImage("$out/$name.png")
+    }
+
+    @Test fun splash() = shoot("00-splash") { SplashScreen() }
+
+    @Test fun intro() = shoot("01a-intro", waitForText = "하룻밤을") { OnboardingScreen(onDone = {}) }
+
+    @Test fun setup() = shoot("01c-time-setup", waitForText = "언제 측정할까요") { SetupScreen(onDone = {}) }
+
+    @Test fun homeFirstDay() {
+        runBlocking { settings.setOnboardingDone() }
+        shoot("02a-home-first-day", waitForText = "처음이라면") { HomeScreen({}, {}, {}) }
+    }
+
+    @Test fun home() {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        shoot("02-home", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
+    }
+
+    @Test fun measuring() {
+        val now = System.currentTimeMillis()
+        status.set(
+            MeasureStatus(
+                phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000,
+                measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f,
+                levels = List(32) { i -> LevelBar(if (i in 8..12 || i in 22..26) 0.5f + (i % 3) * 0.2f else 0.08f, i in 8..12 || i in 22..26) },
+            ),
+        )
+        shoot("03-measuring") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test fun standby() {
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
+        shoot("03a-standby") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1420dp-xhdpi")
+    fun report() {
+        seed()
+        shoot("05-report", waitForText = "조용함 점수") { ReportFor(lastNightId) }
+    }
+
+    @Test
+    fun reportInterrupted() {
+        seed()
+        shoot("05a-report-interrupted", waitForText = "끊겼어요") { ReportFor(interruptedId) }
+    }
+
+    @Test fun history() {
+        seed()
+        shoot("06-history", waitForText = "평균") { HistoryScreen(onOpenReport = {}) }
+    }
+
+    @Test fun settings() {
+        runBlocking { settings.setOnboardingDone() }
+        shoot("07-settings", waitForText = "코골이 감도") { SettingsScreen(onOpenDebug = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    fun debugDetection() {
+        val now = System.currentTimeMillis()
+        val rnd = Random(3)
+        val windows = List(40) { i ->
+            val t = now - (40 - i) * 480L
+            val snore = i % 9 in 2..4
+            val breath = i in 30..32
+            com.goyo.app.service.WindowInfo(
+                atMs = t, db = if (snore || breath) -38f + rnd.nextFloat() * 6 else -62f, classified = snore || breath || i % 5 == 0,
+                snoring = if (snore) 0.85f else if (breath) 0.45f else 0.05f, breathing = if (snore) 0.9f else if (breath) 0.82f else 0.1f,
+                other = 0.08f, speech = 0.02f, isSnore = snore, filtered = breath, isSpeech = false,
+            )
+        }
+        status.set(
+            MeasureStatus(
+                phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 600_000, wakeAt = now + 1_200_000, measureStartedAt = now - 600_000,
+                snoreCount = 7, backgroundDb = -62f, audioSource = "UNPROCESSED",
+                debug = com.goyo.app.service.DetectionDebug(
+                    windows = windows, total = 1250, classified = 410, filtered = 23, candidates = 11, confirmed = 7, inSection = true,
+                    recent = listOf(
+                        com.goyo.app.service.DetectedSnore(now - 3_000, Intensity.HIGH, true, -30f, -62f),
+                        com.goyo.app.service.DetectedSnore(now - 7_500, Intensity.MID, true, -44f, -62f),
+                        com.goyo.app.service.DetectedSnore(now - 40_000, Intensity.LOW, false, -53f, -62f),
+                    ),
+                ),
+            ),
+        )
+        shoot("99-debug-detection") { com.goyo.app.debug.NightDebugScreen() }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    fun sounds() {
+        seed()
+        runBlocking {
+            val clips = dao.detailOnce(lastNightId)!!.clips
+            dao.setLabel(clips[0].eventId, com.goyo.app.data.SnoreLabel.SNORE)
+            dao.setLabel(clips[1].eventId, com.goyo.app.data.SnoreLabel.NOT_SNORE)
+        }
+        shoot("05b-sounds", waitForText = "표시함") { SoundsFor(lastNightId) }
+    }
+
+    @Composable
+    private fun SoundsFor(id: Long) {
+        val nav = rememberNavController()
+        NavHost(nav, startDestination = "report/{id}/sounds") {
+            composable("report/{id}/sounds", arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = id })) {
+                com.goyo.app.ui.report.SoundsScreen(onBack = {})
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h200dp-xhdpi")
+    fun miniPlayer() = shoot("mini-player") {
+        androidx.compose.foundation.layout.Column {
+            val clip = com.goyo.app.data.ClipEntity(1, 1, 1, 0, 10_000, "x.m4a", Intensity.MID, -40f, 0)
+            com.goyo.app.ui.MiniPlayer(
+                com.goyo.app.ui.player.PlayerState(clip, true, 4_000, 10_000, "23:17 · 중", index = 2, count = 9), {}, {}, {}, {},
+            )
+            com.goyo.app.ui.MiniPlayer(
+                com.goyo.app.ui.player.PlayerState(clip, false, 10_000, 10_000, "07:02 · 강", index = 8, count = 9), {}, {}, {}, {},
+            )
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h120dp-xhdpi")
+    fun tabs() = shoot("tabs") { com.goyo.app.ui.components.BottomTabs(com.goyo.app.ui.components.Tab.TONIGHT) {} }
+
+    @Test fun soundCheck() {
+        val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
+        shoot("08-sound-check") {
+            com.goyo.app.ui.soundcheck.SoundCheckContent(
+                state = com.goyo.app.audio.LiveState(
+                    running = true, ready = true, verdict = com.goyo.app.audio.Verdict.SNORE, snoreScore = 0.86f,
+                    levels = levels, heard = 4, wouldRecord = true, backgroundDb = -63f,
+                ),
+                measuringNow = false, hasMic = true, onAllowMic = {}, onBack = {},
+            )
+        }
+    }
+
+    @Composable
+    private fun ReportFor(id: Long) {
+        val nav = rememberNavController()
+        NavHost(nav, startDestination = "report/{id}") {
+            composable("report/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = id })) {
+                ReportScreen(onBack = {})
+            }
+        }
+    }
+}

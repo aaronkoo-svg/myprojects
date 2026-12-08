@@ -1,0 +1,257 @@
+package com.goyo.app.ui.onboarding
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.goyo.app.ui.components.ArtShape
+import com.goyo.app.ui.components.DiamondSign
+import com.goyo.app.ui.components.Divider
+import com.goyo.app.ui.components.NumberedRow
+import com.goyo.app.ui.components.PrimaryButton
+import com.goyo.app.ui.components.ScreenPadding
+import com.goyo.app.ui.components.drawHalftone
+import com.goyo.app.ui.theme.GoyoColor
+import com.goyo.app.ui.theme.LocalGoyoType
+
+/** 00 스플래시 */
+@Composable
+fun SplashScreen() {
+    val type = LocalGoyoType.current
+    Box(Modifier.fillMaxSize().background(GoyoColor.Accent), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            AppMark(124.dp)
+            Spacer(Modifier.height(28.dp))
+            Text("고요", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.1f), color = GoyoColor.Black)
+            Spacer(Modifier.height(12.dp))
+            Text("조용한 밤을 기록해요", style = type.section, color = GoyoColor.Black)
+        }
+        Text(
+            "앱 이름 · 가칭",
+            style = type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            color = GoyoColor.Black.copy(alpha = 0.55f),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 32.dp),
+        )
+    }
+}
+
+/** 앱 아이콘: 검은 둥근 네모 안 망점 달 */
+@Composable
+fun AppMark(size: androidx.compose.ui.unit.Dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(GoyoColor.Black)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val d = this.size.width * 0.66f
+            drawHalftone(ArtShape.DISC, Rect(Offset((this.size.width - d) / 2, (this.size.height - d) / 2), Size(d, d)))
+        }
+    }
+}
+
+/** 온보딩: 소개 → 권한 → 시간과 방식 */
+@Composable
+fun OnboardingScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
+    var step by remember { mutableIntStateOf(0) }
+    when (step) {
+        0 -> IntroStep { step = 1 }
+        1 -> PermissionStep { step = 2 }
+        else -> TimeStep(vm) { vm.finishOnboarding(onDone) }
+    }
+}
+
+@Composable
+private fun Progress(step: Int, onAccent: Boolean) {
+    Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (i in 0..2) {
+            val color = when {
+                onAccent -> if (i <= step) GoyoColor.Black else GoyoColor.Black.copy(alpha = 0.2f)
+                else -> if (i <= step) GoyoColor.Accent else GoyoColor.Divider
+            }
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(color))
+        }
+    }
+}
+
+/** 01a 소개 */
+@Composable
+private fun IntroStep(onNext: () -> Unit) {
+    val type = LocalGoyoType.current
+    Column(Modifier.fillMaxSize().background(GoyoColor.Black)) {
+        Column(Modifier.fillMaxWidth().background(GoyoColor.Accent).statusBarsPadding()) {
+            Box(Modifier.padding(horizontal = ScreenPadding)) { Progress(0, onAccent = true) }
+            Box(Modifier.fillMaxWidth().height(300.dp).clipToBounds().padding(horizontal = ScreenPadding)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val d = size.width * 0.58f
+                    drawHalftone(ArtShape.DISC, Rect(Offset(-size.width * 0.12f - ScreenPadding.toPx(), 10.dp.toPx()), Size(d, d)))
+                    val c = size.width * 0.30f
+                    drawHalftone(ArtShape.STORM, Rect(Offset(size.width * 0.64f, 30.dp.toPx()), Size(c, c * 1.1f)))
+                }
+                Label(1, "잠들면", Modifier.align(Alignment.TopStart).offset(x = 170.dp, y = 6.dp))
+                DiamondSign("코골이", "주의", Modifier.align(Alignment.BottomStart).offset(x = 8.dp, y = (-4).dp), size = 116.dp)
+                Label(2, "코골이만 기록", Modifier.align(Alignment.BottomStart).offset(x = 140.dp, y = (-10).dp))
+                Label(3, "아침에 확인", Modifier.align(Alignment.BottomEnd).offset(y = (-70).dp), end = true)
+            }
+            Text("하룻밤을\n한 장으로", style = type.displayTitle, color = GoyoColor.Black, modifier = Modifier.padding(horizontal = ScreenPadding, vertical = 20.dp))
+        }
+        Column(
+            Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().padding(ScreenPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "폰을 머리맡에 두면\n코골이만 골라 기록해요",
+                style = type.section.copy(fontSize = type.section.fontSize * 1.2f),
+                color = GoyoColor.Accent,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("아침에 점수와 소리를 확인하세요", style = type.body, color = GoyoColor.Text2)
+            Spacer(Modifier.weight(1f))
+            PrimaryButton("시작하기", onNext)
+        }
+    }
+}
+
+@Composable
+private fun Label(n: Int, text: String, modifier: Modifier, end: Boolean = false) {
+    val type = LocalGoyoType.current
+    Column(modifier, horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
+        Text("$n", style = type.numberMedium, color = GoyoColor.Black)
+        Text(text, style = type.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = GoyoColor.Black)
+    }
+}
+
+/** 01b 권한 */
+@Composable
+private fun PermissionStep(onNext: () -> Unit) {
+    val type = LocalGoyoType.current
+    val context = LocalContext.current
+    var denied by remember { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result[Manifest.permission.RECORD_AUDIO] == true) onNext() else denied = true
+    }
+    val perms = buildList {
+        add(Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    Column(
+        Modifier.fillMaxSize().background(GoyoColor.Black).statusBarsPadding().navigationBarsPadding().padding(horizontal = ScreenPadding + 4.dp),
+    ) {
+        Progress(1, onAccent = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.height(32.dp))
+            Text("두 가지만\n허용해 주세요", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
+            Spacer(Modifier.height(28.dp))
+            Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
+            NumberedRow(1, "마이크", "코골이를 듣는 데만 써요. 소리는 이 폰 안에서만 분석하고 서버로 보내지 않아요.")
+            Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
+            NumberedRow(2, "알림", "잘 시간에 한 번 알려드리고, 측정 중임을 상단에 표시해요.")
+            Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
+            Spacer(Modifier.height(24.dp))
+            Text(
+                "녹음은 코골이 구간만 남고 7일 뒤 자동으로 지워져요. 말소리가 섞인 구간은 저장하지 않아요.",
+                style = type.bodySmall,
+                color = GoyoColor.Text2,
+            )
+            if (denied) {
+                Spacer(Modifier.height(20.dp))
+                Text("마이크를 허용하지 않으면 측정할 수 없어요. 설정에서 허용할 수 있어요.", style = type.bodySmall, color = GoyoColor.Accent)
+            }
+        }
+        if (denied) {
+            PrimaryButton("설정에서 허용하기", {
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+            })
+            Spacer(Modifier.height(8.dp))
+            PrimaryButton("다음에 할게요", onNext, container = Color.Transparent, content = GoyoColor.Text2)
+        } else {
+            PrimaryButton("권한 허용하기", {
+                val missing = perms.filter { ContextCompat.checkSelfPermission(context, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+                if (missing.isEmpty()) onNext() else launcher.launch(missing.toTypedArray())
+            })
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** 01c 시간과 방식 */
+@Composable
+private fun TimeStep(vm: SetupViewModel, onDone: () -> Unit) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val settings = s ?: return
+    SetupLayout(step = 2, button = "완료", onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
+        TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
+    }
+}
+
+/** 시간과 방식 화면(홈의 [바꾸기]) */
+@Composable
+fun SetupScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
+    val s by vm.state.collectAsStateWithLifecycle()
+    val settings = s ?: return
+    SetupLayout(step = null, button = "완료", onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
+        TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
+    }
+}
+
+@Composable
+private fun SetupLayout(step: Int?, button: String, onButton: () -> Unit, content: @Composable () -> Unit) {
+    val type = LocalGoyoType.current
+    Column(
+        Modifier.fillMaxSize().background(GoyoColor.Black).statusBarsPadding().navigationBarsPadding().padding(horizontal = ScreenPadding + 4.dp),
+    ) {
+        if (step != null) Progress(step, onAccent = false) else Spacer(Modifier.height(24.dp))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.height(28.dp))
+            Text("언제 측정할까요?", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
+            Spacer(Modifier.height(8.dp))
+            Text("평소 잠드는 시간과 일어나는 시간을 알려주세요. 나중에 바꿀 수 있어요.", style = type.body, color = GoyoColor.Text2)
+            Spacer(Modifier.height(28.dp))
+            content()
+            Spacer(Modifier.height(24.dp))
+        }
+        PrimaryButton(button, onButton)
+        Spacer(Modifier.height(16.dp))
+    }
+}
