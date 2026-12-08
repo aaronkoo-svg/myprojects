@@ -67,7 +67,7 @@ fun SplashScreen() {
             Spacer(Modifier.height(28.dp))
             Text("고요", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.1f), color = GoyoColor.Black)
             Spacer(Modifier.height(12.dp))
-            Text("조용한 밤을 기록해요", style = type.section, color = GoyoColor.Black)
+            Text("AI가 코골이만 골라 기록해요", style = type.section, color = GoyoColor.Black)
         }
         Text(
             "앱 이름 · 가칭",
