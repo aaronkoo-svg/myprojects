@@ -250,6 +250,20 @@ class ScreenshotTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w390dp-h200dp-xhdpi")
+    fun miniPlayer() = shoot("mini-player") {
+        androidx.compose.foundation.layout.Column {
+            val clip = com.goyo.app.data.ClipEntity(1, 1, 1, 0, 10_000, "x.m4a", Intensity.MID, -40f, 0)
+            com.goyo.app.ui.MiniPlayer(
+                com.goyo.app.ui.player.PlayerState(clip, true, 4_000, 10_000, "23:17 · 중", index = 2, count = 9), {}, {}, {}, {},
+            )
+            com.goyo.app.ui.MiniPlayer(
+                com.goyo.app.ui.player.PlayerState(clip, false, 10_000, 10_000, "07:02 · 강", index = 8, count = 9), {}, {}, {}, {},
+            )
+        }
+    }
+
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {

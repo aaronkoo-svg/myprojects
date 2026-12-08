@@ -108,7 +108,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         // 고른 시각에서 가장 가까운 저장된 소리(15분 안)
         val clip = u.playableClips.minByOrNull { kotlin.math.abs(it.startAt + 3_000 - t) }
         if (clip != null && kotlin.math.abs(clip.startAt + 3_000 - t) < 15 * 60_000) {
-            vm.play(clip, dateLabel)
+            vm.play(clip)
         } else {
             android.widget.Toast.makeText(context, "이 근처에는 저장된 소리가 없어요", android.widget.Toast.LENGTH_SHORT).show()
         }
@@ -167,7 +167,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
                         rank = i + 1,
                         rep = rep,
                         playing = rep.clip != null && player.clip?.id == rep.clip.id && player.playing,
-                        onPlay = { rep.clip?.let { vm.play(it, dateLabel) } },
+                        onPlay = { rep.clip?.let { vm.play(it) } },
                         onLongPress = { reportRep = rep },
                     )
                     Divider()

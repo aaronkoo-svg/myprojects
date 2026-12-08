@@ -107,6 +107,8 @@ fun GoyoRoot(
     onActionHandled: () -> Unit,
     player: PlayerState,
     onPlayerToggle: () -> Unit,
+    onPlayerPrevious: () -> Unit,
+    onPlayerNext: () -> Unit,
     onPlayerClose: () -> Unit,
 ) {
     val nav = rememberNavController()
@@ -169,7 +171,7 @@ fun GoyoRoot(
         bottomBar = {
             if (showTabs) {
                 Column {
-                    if (player.active) MiniPlayer(player, onPlayerToggle, onPlayerClose)
+                    if (player.active) MiniPlayer(player, onPlayerToggle, onPlayerPrevious, onPlayerNext, onPlayerClose)
                     BottomTabs(if (route == Routes.REPORT || route == Routes.SOUNDS) null else tab) { t ->
                         nav.navigateTab(
                             when (t) {
@@ -237,14 +239,14 @@ private fun NavHostController.navigateTab(route: String) = navigate(route) {
     restoreState = true
 }
 
-/** 재생 중 미니 플레이어(라벤더). 하단 탭 위 */
+/** 재생 중 미니 플레이어(라벤더). 하단 탭 위. 이전·다음으로 그 밤의 소리를 시각 순으로 오갑니다 */
 @Composable
-private fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onClose: () -> Unit) {
+fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onPrevious: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
     val type = LocalGoyoType.current
     Box(Modifier.fillMaxWidth().background(GoyoColor.Black).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(GoyoColor.Accent)) {
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onToggle).padding(10.dp),
+                Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(GoyoColor.Black)) {
@@ -253,13 +255,22 @@ private fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onClose: () -> 
                         drawHalftone(ArtShape.DISC, Rect(Offset((size.width - d) / 2, (size.height - d) / 2), Size(d, d)))
                     }
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(state.title, style = type.section, color = GoyoColor.Black)
-                    Text(state.subtitle, style = type.caption, color = GoyoColor.Black)
+                    Text(state.title, style = type.section, color = GoyoColor.Black, maxLines = 1)
+                    Text(state.subtitle, style = type.caption, color = GoyoColor.Black, maxLines = 1)
                 }
+                val dim = GoyoColor.Black.copy(alpha = 0.3f)
+                IconButton(
+                    GoyoIcon.PREV, "이전 소리", if (state.hasPrevious) GoyoColor.Black else dim,
+                    { if (state.hasPrevious) onPrevious() }, iconSize = 18.dp,
+                )
                 IconButton(if (state.playing) GoyoIcon.PAUSE else GoyoIcon.PLAY, if (state.playing) "일시정지" else "재생", GoyoColor.Black, onToggle, iconSize = 20.dp)
-                IconButton(GoyoIcon.STOP, "재생 닫기", GoyoColor.Black, onClose, iconSize = 18.dp)
+                IconButton(
+                    GoyoIcon.NEXT, "다음 소리", if (state.hasNext) GoyoColor.Black else dim,
+                    { if (state.hasNext) onNext() }, iconSize = 18.dp,
+                )
+                IconButton(GoyoIcon.CLOSE, "재생 닫기", GoyoColor.Black, onClose, iconSize = 16.dp)
             }
             val frac = if (state.durationMs > 0) state.positionMs.toFloat() / state.durationMs else 0f
             Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(3.dp).background(GoyoColor.Black))

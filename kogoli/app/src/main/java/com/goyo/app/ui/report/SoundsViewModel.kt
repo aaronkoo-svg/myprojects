@@ -47,8 +47,7 @@ class SoundsViewModel @Inject constructor(
 
     val playerState: StateFlow<PlayerState> = player.state
 
-    fun play(item: SoundItem, dateLabel: String) =
-        player.toggle(item.clip, "${Formats.clock(item.clip.startAt + 3_000)} · ${Labels.intensity(item.clip.intensity)}", dateLabel)
+    fun play(item: SoundItem) = player.toggle(item.clip, ui.value?.items.orEmpty().map { it.clip })
 
     /** 같은 라벨을 다시 누르면 지웁니다 */
     fun label(item: SoundItem, label: SnoreLabel) = viewModelScope.launch {

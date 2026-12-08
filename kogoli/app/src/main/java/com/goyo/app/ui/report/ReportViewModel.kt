@@ -91,8 +91,8 @@ class ReportViewModel @Inject constructor(
         repository.addTag(sessionId, t)
     }
 
-    fun play(clip: ClipEntity, dateLabel: String) =
-        player.toggle(clip, "${Formats.clock(clip.startAt + 3_000)} · ${Labels.intensity(clip.intensity)}", dateLabel)
+    /** 그 밤의 들을 수 있는 소리 전체를 이전·다음 목록으로 */
+    fun play(clip: ClipEntity) = player.toggle(clip, ui.value?.playableClips.orEmpty())
 
     fun reportNotSnore(rep: Rep) = viewModelScope.launch {
         if (rep.clip != null && playerState.value.clip?.id == rep.clip.id) player.stop()

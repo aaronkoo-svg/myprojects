@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** 앱에서 쓰는 단순 선 아이콘(Canvas). 이모지·반짝이 아이콘 없음 */
-enum class GoyoIcon { MOON, CHART, SUN, BACK, CHEVRON_RIGHT, CHEVRON_DOWN, PLAY, PAUSE, STOP, INFO, ARROW_UP, ARROW_RIGHT, WAVE }
+enum class GoyoIcon { MOON, CHART, SUN, BACK, CHEVRON_RIGHT, CHEVRON_DOWN, PLAY, PAUSE, STOP, INFO, ARROW_UP, ARROW_RIGHT, WAVE, PREV, NEXT, CLOSE }
 
 @Composable
 fun Icon(icon: GoyoIcon, color: Color, modifier: Modifier = Modifier, size: Dp = 24.dp) {
@@ -82,6 +82,18 @@ fun Icon(icon: GoyoIcon, color: Color, modifier: Modifier = Modifier, size: Dp =
                 listOf(0.2f to 0.18f, 0.4f to 0.32f, 0.6f to 0.24f, 0.8f to 0.12f).forEach { (x, h) ->
                     drawLine(color, p(x, 0.5f - h), p(x, 0.5f + h), s.width * 1.2f, StrokeCap.Round)
                 }
+            }
+            GoyoIcon.NEXT -> {
+                poly(listOf(p(0.22f, 0.2f), p(0.66f, 0.5f), p(0.22f, 0.8f)), closed = true, fill = true)
+                drawRect(color, p(0.70f, 0.2f), androidx.compose.ui.geometry.Size(0.1f * w, 0.6f * w))
+            }
+            GoyoIcon.PREV -> {
+                poly(listOf(p(0.78f, 0.2f), p(0.34f, 0.5f), p(0.78f, 0.8f)), closed = true, fill = true)
+                drawRect(color, p(0.20f, 0.2f), androidx.compose.ui.geometry.Size(0.1f * w, 0.6f * w))
+            }
+            GoyoIcon.CLOSE -> {
+                drawLine(color, p(0.22f, 0.22f), p(0.78f, 0.78f), s.width * 1.3f, StrokeCap.Round)
+                drawLine(color, p(0.78f, 0.22f), p(0.22f, 0.78f), s.width * 1.3f, StrokeCap.Round)
             }
             GoyoIcon.ARROW_RIGHT -> {
                 drawLine(color, p(0.15f, 0.5f), p(0.82f, 0.5f), s.width, StrokeCap.Round)

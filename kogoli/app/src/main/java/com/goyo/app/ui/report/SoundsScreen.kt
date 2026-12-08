@@ -76,7 +76,7 @@ fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
                         )
                         Text("${Labels.intensity(item.clip.intensity)} · ${Labels.clipLength(item.clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
                     }
-                    PlayButton(playing, { vm.play(item, u.dateLabel) }, if (playing) "일시정지" else "${Formats.clock(item.clip.startAt + 3_000)} 소리 재생")
+                    PlayButton(playing, { vm.play(item) }, if (playing) "일시정지" else "${Formats.clock(item.clip.startAt + 3_000)} 소리 재생")
                 }
                 if (item.event != null) {
                     Spacer(Modifier.height(10.dp))

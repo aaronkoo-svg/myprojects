@@ -56,7 +56,9 @@ class MainActivity : ComponentActivity(), RootHost {
                     action = action,
                     onActionHandled = { action = null },
                     player = playerState,
-                    onPlayerToggle = { playerState.clip?.let { player.toggle(it, playerState.title, playerState.subtitle) } },
+                    onPlayerToggle = { player.togglePause() },
+                    onPlayerPrevious = { player.previous() },
+                    onPlayerNext = { player.next() },
                     onPlayerClose = { player.stop() },
                 )
             }
