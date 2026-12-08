@@ -64,10 +64,20 @@ class DetectionPipeline(
         val startMs = endMs - config.windowMs
         val g = gate.evaluate(startMs, db)
         val scores = if (g.pass) classifier.classify(window) else null
-        val overThreshold = scores != null && scores.snoring >= config.snoreThreshold
-        val otherSound = scores != null && (
-            scores.other > scores.snoring || scores.breathing - scores.snoring > config.breathingMargin
-            )
+        val model = config.model
+        val probability = if (scores != null && model != null && scores.classes.isNotEmpty()) model.probability(scores.classes) else null
+        val overThreshold: Boolean
+        val otherSound: Boolean
+        if (probability != null) {
+            // 학습 모델: 확률이 기준 이상이면 코골이. 코골이 점수는 넘었는데 모델이 아니라고 하면 "거름"으로 표시
+            overThreshold = scores!!.snoring >= config.snoreThreshold || probability >= config.modelThreshold
+            otherSound = probability < config.modelThreshold
+        } else {
+            overThreshold = scores != null && scores.snoring >= config.snoreThreshold
+            otherSound = scores != null && (
+                scores.other > scores.snoring || scores.breathing - scores.snoring > config.breathingMargin
+                )
+        }
         val w = WindowResult(
             startMs = startMs,
             endMs = endMs,
@@ -81,6 +91,7 @@ class DetectionPipeline(
             filtered = overThreshold && otherSound,
             breathing = scores?.breathing ?: 0f,
             other = scores?.other ?: 0f,
+            modelProbability = probability,
         )
         return PipelineStep(w, detector.onWindow(w))
     }

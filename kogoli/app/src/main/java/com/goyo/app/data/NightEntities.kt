@@ -47,6 +47,9 @@ enum class ClipStatus {
     MISSED,
 }
 
+/** 사용자가 단 라벨(학습용): 코골이 맞음 / 코골이 아님 */
+enum class SnoreLabel { SNORE, NOT_SNORE }
+
 /** 측정 방식: 정한 시간부터 / 코골이가 들리면 */
 enum class MeasureMode { SCHEDULED, ON_SNORE }
 
@@ -99,6 +102,8 @@ data class SnoreEventEntity(
     /** 사용자가 "코골이 아님"으로 신고 */
     val notSnore: Boolean = false,
     val clipStatus: ClipStatus = ClipStatus.PENDING,
+    /** 사용자가 단 라벨. NOT_SNORE면 notSnore도 true(점수에서 뺌) */
+    val userLabel: SnoreLabel? = null,
 )
 
 /** 저장한 코골이 클립(m4a, 앱 전용 폴더 clips/) */

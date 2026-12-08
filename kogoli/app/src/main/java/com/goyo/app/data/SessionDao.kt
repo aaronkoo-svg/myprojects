@@ -85,8 +85,19 @@ interface SessionDao {
     @Query("SELECT * FROM session WHERE endedAt IS NOT NULL AND wakeAt < :before")
     suspend fun finishedBefore(before: Long): List<SessionDetail>
 
-    @Query("UPDATE snore_event SET notSnore = :notSnore WHERE id = :id")
+    @Query("UPDATE snore_event SET notSnore = :notSnore, userLabel = CASE WHEN :notSnore THEN 'NOT_SNORE' ELSE userLabel END WHERE id = :id")
     suspend fun setNotSnore(id: Long, notSnore: Boolean)
+
+    /** 라벨을 달거나(null이면) 지웁니다. 코골이 아님이면 점수에서도 뺍니다. */
+    @Query("UPDATE snore_event SET userLabel = :label, notSnore = COALESCE(:label = 'NOT_SNORE', 0) WHERE id = :id")
+    suspend fun setLabel(id: Long, label: SnoreLabel?)
+
+    @Query("SELECT COUNT(*) FROM snore_event e JOIN clip c ON c.eventId = e.id WHERE e.userLabel IS NOT NULL")
+    fun labeledClipCount(): Flow<Int>
+
+    @Transaction
+    @Query("SELECT * FROM session WHERE id IN (SELECT DISTINCT e.sessionId FROM snore_event e JOIN clip c ON c.eventId = e.id WHERE e.userLabel IS NOT NULL)")
+    suspend fun sessionsWithLabels(): List<SessionDetail>
 
     // ---- 클립 ----
     @Insert

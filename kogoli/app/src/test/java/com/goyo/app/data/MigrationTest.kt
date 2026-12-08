@@ -9,9 +9,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** 이미 쓰던 기록(스키마 2)이 3으로 올라가도 남는지. 실제 SQLite 파일로 확인합니다. */
+/** 이미 쓰던 기록(스키마 2)이 최신(4)으로 올라가도 남는지. 실제 SQLite 파일로 확인합니다. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+@Config(sdk = [35], application = android.app.Application::class) // 앱 시작 정리 작업과 겹치지 않게
 class MigrationTest {
     @Test
     fun migrate2to3KeepsNights() = runBlocking {
@@ -32,17 +32,20 @@ class MigrationTest {
             db.execSQL("INSERT INTO session VALUES (1, 1000, 1000, 30000000, 'SCHEDULED', 1000, 26000000, 'WAKE_TIME', 26000000, 'UNPROCESSED', '')")
             db.execSQL("INSERT INTO snore_event VALUES (10, 1, 600000, 601500, 'HIGH', -30.0, -60.0, 0)")
             db.execSQL("INSERT INTO snore_event VALUES (11, 1, 900000, 901500, 'MID', -40.0, -60.0, 0)")
+            db.execSQL("INSERT INTO snore_event VALUES (12, 1, 950000, 951500, 'LOW', -50.0, -60.0, 1)") // 코골이 아님 신고
             db.execSQL("INSERT INTO clip VALUES (5, 1, 10, 597000, 10000, 'clip-1.m4a', 'HIGH', -30.0, 26000000)")
             db.execSQL("INSERT INTO night_tag VALUES (1, '코막힘')")
             db.version = 2
         }
 
         val room = Room.databaseBuilder(context, GoyoDatabase::class.java, name)
-            .addMigrations(GoyoDatabase.MIGRATION_2_3)
+            .addMigrations(GoyoDatabase.MIGRATION_2_3, GoyoDatabase.MIGRATION_3_4)
             .allowMainThreadQueries()
             .build()
         val detail = room.sessionDao().detailOnce(1)!!
-        assertEquals(2, detail.events.size)
+        assertEquals(3, detail.events.size)
+        assertEquals(SnoreLabel.NOT_SNORE, detail.events.first { it.id == 12L }.userLabel) // 신고는 라벨로
+        assertEquals(null, detail.events.first { it.id == 10L }.userLabel)
         assertEquals(ClipStatus.SAVED, detail.events.first { it.id == 10L }.clipStatus) // 클립이 있던 코골이
         assertEquals(ClipStatus.MISSED, detail.events.first { it.id == 11L }.clipStatus)
         assertEquals(1, detail.clips.size)

@@ -140,9 +140,9 @@ class ScreenshotTest {
 
     @Test fun splash() = shoot("00-splash") { SplashScreen() }
 
-    @Test fun intro() = shoot("01a-intro") { OnboardingScreen(onDone = {}) }
+    @Test fun intro() = shoot("01a-intro", waitForText = "하룻밤을") { OnboardingScreen(onDone = {}) }
 
-    @Test fun setup() = shoot("01c-time-setup") { SetupScreen(onDone = {}) }
+    @Test fun setup() = shoot("01c-time-setup", waitForText = "언제 측정할까요") { SetupScreen(onDone = {}) }
 
     @Test fun homeFirstDay() {
         runBlocking { settings.setOnboardingDone() }
@@ -193,7 +193,7 @@ class ScreenshotTest {
 
     @Test fun settings() {
         runBlocking { settings.setOnboardingDone() }
-        shoot("07-settings") { SettingsScreen(onOpenDebug = {}) }
+        shoot("07-settings", waitForText = "코골이 감도") { SettingsScreen(onOpenDebug = {}) }
     }
 
     @Test
@@ -226,6 +226,28 @@ class ScreenshotTest {
             ),
         )
         shoot("99-debug-detection") { com.goyo.app.debug.NightDebugScreen() }
+    }
+
+    @Test
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    fun sounds() {
+        seed()
+        runBlocking {
+            val clips = dao.detailOnce(lastNightId)!!.clips
+            dao.setLabel(clips[0].eventId, com.goyo.app.data.SnoreLabel.SNORE)
+            dao.setLabel(clips[1].eventId, com.goyo.app.data.SnoreLabel.NOT_SNORE)
+        }
+        shoot("05b-sounds", waitForText = "표시함") { SoundsFor(lastNightId) }
+    }
+
+    @Composable
+    private fun SoundsFor(id: Long) {
+        val nav = rememberNavController()
+        NavHost(nav, startDestination = "report/{id}/sounds") {
+            composable("report/{id}/sounds", arguments = listOf(navArgument("id") { type = NavType.LongType; defaultValue = id })) {
+                com.goyo.app.ui.report.SoundsScreen(onBack = {})
+            }
+        }
     }
 
     @Test fun soundCheck() {

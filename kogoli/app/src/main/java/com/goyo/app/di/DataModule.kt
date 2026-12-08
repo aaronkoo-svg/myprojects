@@ -24,7 +24,7 @@ object DataModule {
     fun database(@ApplicationContext context: Context): GoyoDatabase =
         Room.databaseBuilder(context, GoyoDatabase::class.java, "goyo.db")
             // 쌓인 기록은 Migration으로 지키고, 1단계 시험 때 만든 아주 옛날 스키마(1)만 지웁니다.
-            .addMigrations(GoyoDatabase.MIGRATION_2_3)
+            .addMigrations(GoyoDatabase.MIGRATION_2_3, GoyoDatabase.MIGRATION_3_4)
             .fallbackToDestructiveMigrationFrom(dropAllTables = true, 1)
             .build()
 

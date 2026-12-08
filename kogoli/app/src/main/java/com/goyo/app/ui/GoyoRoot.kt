@@ -85,6 +85,8 @@ object Routes {
     const val REPORT = "report/{id}"
     const val DEBUG = "debug"
     const val SOUND_CHECK = "soundcheck"
+    const val SOUNDS = "report/{id}/sounds"
+    fun sounds(id: Long) = "report/$id/sounds"
     fun report(id: Long) = "report/$id"
 }
 
@@ -156,10 +158,10 @@ fun GoyoRoot(
         route == Routes.TONIGHT -> Tab.TONIGHT
         route == Routes.HISTORY -> Tab.HISTORY
         route == Routes.SETTINGS -> Tab.SETTINGS
-        route == Routes.REPORT -> Tab.TONIGHT
+        route == Routes.REPORT || route == Routes.SOUNDS -> Tab.TONIGHT
         else -> null
     }
-    val showTabs = route in setOf(Routes.TONIGHT, Routes.HISTORY, Routes.SETTINGS, Routes.REPORT)
+    val showTabs = route in setOf(Routes.TONIGHT, Routes.HISTORY, Routes.SETTINGS, Routes.REPORT, Routes.SOUNDS)
 
     Scaffold(
         containerColor = GoyoColor.Black,
@@ -168,7 +170,7 @@ fun GoyoRoot(
             if (showTabs) {
                 Column {
                     if (player.active) MiniPlayer(player, onPlayerToggle, onPlayerClose)
-                    BottomTabs(if (route == Routes.REPORT) null else tab) { t ->
+                    BottomTabs(if (route == Routes.REPORT || route == Routes.SOUNDS) null else tab) { t ->
                         nav.navigateTab(
                             when (t) {
                                 Tab.TONIGHT -> Routes.TONIGHT
@@ -213,9 +215,15 @@ fun GoyoRoot(
                 })
             }
             composable(Routes.REPORT, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
-                ReportScreen(onBack = { if (!nav.popBackStack()) nav.navigateTab(Routes.TONIGHT) })
+                ReportScreen(
+                    onBack = { if (!nav.popBackStack()) nav.navigateTab(Routes.TONIGHT) },
+                    onOpenSounds = { nav.navigateSingle(Routes.sounds(it)) },
+                )
             }
             composable(Routes.DEBUG) { NightDebugScreen() }
+            composable(Routes.SOUNDS, arguments = listOf(navArgument("id") { type = NavType.LongType })) {
+                com.goyo.app.ui.report.SoundsScreen(onBack = { nav.popBackStack() })
+            }
             composable(Routes.SOUND_CHECK) { SoundCheckScreen(onBack = { nav.popBackStack() }) }
         }
     }

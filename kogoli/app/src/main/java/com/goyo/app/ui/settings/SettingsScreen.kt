@@ -69,7 +69,7 @@ import com.goyo.app.ui.theme.LocalGoyoType
 import com.goyo.detector.Sensitivity
 import java.time.DayOfWeek
 
-private enum class Dialog { BED, WAKE, MODE, REPEAT, SENSITIVITY, RETENTION, DELETE, HOW, PRIVACY }
+private enum class Dialog { BED, WAKE, MODE, REPEAT, SENSITIVITY, RETENTION, DELETE, HOW, PRIVACY, EXPORT }
 
 /** 07 설정 + 광고 제거 바텀 시트 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,6 +79,7 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
     val context = LocalContext.current
     val s by vm.state.collectAsStateWithLifecycle()
     val billing by vm.billingState.collectAsStateWithLifecycle()
+    val labeled by vm.labeledCount.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<Dialog?>(null) }
     var paywall by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.refreshBilling() }
@@ -104,6 +105,14 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Section("녹음")
         Item("소리 보관 기간", if (settings.retentionDays == 0) "보관 안 함" else "${settings.retentionDays}일") { dialog = Dialog.RETENTION }
         Item("녹음 모두 지우기", null) { dialog = Dialog.DELETE }
+        Section("감지 개선")
+        Item("학습 데이터 보내기", if (labeled > 0) "표시한 소리 ${labeled}개" else "표시한 소리 없음") {
+            if (labeled == 0) {
+                Toast.makeText(context, "리포트의 '저장된 소리 모두 듣기'에서 코골이 맞음/아님을 표시해 주세요", Toast.LENGTH_LONG).show()
+            } else {
+                dialog = Dialog.EXPORT
+            }
+        }
         Section("앱")
         Item("광고 없이 쓰기", if (settings.adsRemoved) "구매함" else billing.price) { if (!settings.adsRemoved) paywall = true }
         Item("구매 복원", null) { vm.restore() }
@@ -172,8 +181,45 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
             "고요는 계정과 서버가 없어요. 마이크 소리는 이 폰 안에서만 분석하고, 코골이 구간 소리만 앱 전용 폴더에 저장해요. " +
                 "저장한 소리는 정한 보관 기간이 지나면 지워져요.\n\n" +
                 "광고 SDK(Google AdMob)와 결제(Google Play)는 각 서비스의 정책에 따라 기기 정보를 수집할 수 있어요. 녹음과 점수는 전달하지 않아요.\n\n" +
+                "'학습 데이터 보내기'를 직접 누른 경우에만, 코골이 맞음/아님을 표시한 소리와 라벨이 동의 후 고른 곳으로 보내져요. 앱이 알아서 보내지 않아요.\n\n" +
                 "전체 방침 주소는 출시 전에 이곳에 연결합니다.",
         ) { dialog = null }
+        Dialog.EXPORT -> AlertDialog(
+            onDismissRequest = { dialog = null },
+            confirmButton = {
+                TextButton({
+                    dialog = null
+                    vm.exportLabels { result ->
+                        if (result == null) {
+                            Toast.makeText(context, "보낼 소리가 없어요(보관 기간이 지나 지워졌을 수 있어요)", Toast.LENGTH_LONG).show()
+                        } else {
+                            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.logs", result.file)
+                            val send = Intent(Intent.ACTION_SEND)
+                                .setType("application/zip")
+                                .putExtra(Intent.EXTRA_STREAM, uri)
+                                .putExtra(Intent.EXTRA_SUBJECT, "고요 학습 데이터(코골이 ${result.snore}개 · 아님 ${result.notSnore}개)")
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            context.startActivity(Intent.createChooser(send, "학습 데이터 보내기"))
+                        }
+                    }
+                }) { Text("동의하고 보내기", color = GoyoColor.Accent) }
+            },
+            dismissButton = { TextButton({ dialog = null }) { Text("취소", color = GoyoColor.Text2) } },
+            title = { Text("학습 데이터 보내기", style = type.section, color = GoyoColor.Text) },
+            text = {
+                Text(
+                    "코골이 감지를 더 정확하게 만드는 데 써요. 들어가는 것:\n\n" +
+                        "· 코골이 맞음/아님을 표시한 소리 ${labeled}개(한 개에 10초)\n" +
+                        "· 표시한 라벨, 소리 크기, 감도 설정, 폰 모델\n\n" +
+                        "날짜·시각·이름은 넣지 않고, 말소리가 섞인 소리는 애초에 저장하지 않아요. " +
+                        "앱이 서버로 보내지 않고, 다음 화면에서 직접 고른 곳(메일 등)으로만 보내져요.",
+                    style = type.body,
+                    color = GoyoColor.Text2,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+            containerColor = GoyoColor.Surface,
+        )
         null -> Unit
     }
 

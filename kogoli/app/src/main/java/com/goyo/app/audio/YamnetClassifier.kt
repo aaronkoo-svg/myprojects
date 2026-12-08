@@ -18,6 +18,8 @@ class YamnetClassifier private constructor(
     private val windowSamples: Int,
     sampleRate: Int,
     private val others: Set<String>,
+    /** 학습 모델이 있으면 그 입력 클래스 점수도 넘깁니다 */
+    private val modelFeatures: Set<String>,
 ) : SoundClassifier, AutoCloseable {
 
     private val audio = AudioData.create(
@@ -32,6 +34,7 @@ class YamnetClassifier private constructor(
         var speech = 0f
         var breathing = 0f
         var other = 0f
+        val classes = if (modelFeatures.isEmpty()) null else HashMap<String, Float>()
         // 창 하나지만 결과가 여러 개면 가장 높은 값
         for (r in result.classificationResults()) {
             for (c in r.classifications()) {
@@ -44,10 +47,11 @@ class YamnetClassifier private constructor(
                     }
                     if (name == DetectorConfig.SPEECH) speech = maxOf(speech, score)
                     if (name in others) other = maxOf(other, score)
+                    if (classes != null && name in modelFeatures) classes[name] = maxOf(classes[name] ?: 0f, score)
                 }
             }
         }
-        return Scores(snoring = snore, speech = speech, breathing = breathing, other = other)
+        return Scores(snoring = snore, speech = speech, breathing = breathing, other = other, classes = classes ?: emptyMap())
     }
 
     override fun close() = classifier.close()
@@ -56,7 +60,8 @@ class YamnetClassifier private constructor(
         const val MODEL = "yamnet.tflite"
 
         fun create(context: Context, config: DetectorConfig): YamnetClassifier {
-            val names = (listOf(DetectorConfig.SNORING, DetectorConfig.BREATHING, DetectorConfig.SPEECH) + config.otherSoundClasses).distinct()
+            val modelFeatures = config.model?.features.orEmpty()
+            val names = (listOf(DetectorConfig.SNORING, DetectorConfig.BREATHING, DetectorConfig.SPEECH) + config.otherSoundClasses + modelFeatures).distinct()
             val options = AudioClassifier.AudioClassifierOptions.builder()
                 .setBaseOptions(BaseOptions.builder().setModelAssetPath(MODEL).build())
                 .setRunningMode(RunningMode.AUDIO_CLIPS)
@@ -68,6 +73,7 @@ class YamnetClassifier private constructor(
                 config.windowSamples,
                 config.sampleRate,
                 config.otherSoundClasses.toSet(),
+                modelFeatures.toSet(),
             )
         }
     }

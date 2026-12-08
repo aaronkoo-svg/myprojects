@@ -26,7 +26,13 @@ class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val repository: NightRepository,
     private val billing: BillingManager,
+    private val exporter: com.goyo.app.data.LabelExporter,
 ) : ViewModel() {
+    val labeledCount: StateFlow<Int> = exporter.labeledCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    /** 라벨 단 소리를 zip으로 묶어 공유 창에 넘길 파일을 만듭니다 */
+    fun exportLabels(onReady: (com.goyo.app.data.LabelExporter.Result?) -> Unit) = viewModelScope.launch { onReady(exporter.export()) }
+
     val state: StateFlow<Settings?> = settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val billingState: StateFlow<BillingManager.State> = billing.state
 

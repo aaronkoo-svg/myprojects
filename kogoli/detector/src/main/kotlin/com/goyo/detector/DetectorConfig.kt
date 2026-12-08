@@ -50,6 +50,14 @@ data class DetectorConfig(
     val intensityMidDb: Float = 12f,
     val intensityHighDb: Float = 24f,
 
+    /**
+     * 학습 모델. 있으면 창마다 코골이 판정을 이 모델로 합니다(게이트·30초 안 반복 규칙은 그대로).
+     * 없으면 위의 점수 기준과 다른 소리·숨소리 거르기를 씁니다.
+     */
+    val model: SnoreModel? = null,
+    /** 모델 판정 기준 확률(감도 반영) */
+    val modelThreshold: Float = model?.threshold ?: 0.5f,
+
     /** 클립: 시작 3초 전부터 10초 */
     val clipPreMs: Long = 3_000L,
     val clipLengthMs: Long = 10_000L,
@@ -80,10 +88,13 @@ data class DetectorConfig(
          * 감도별 설정. 실제 녹음(ESC-50)으로 만든 밤, 떼어 둔 녹음 기준 30초 칸 정밀도(재현율은 모두 100%):
          * 민감하게 91.9%, 보통 95.3%, 엄격하게 98.1%. 엄격할수록 작은 코골이를 놓칠 수 있습니다.
          */
-        fun of(sensitivity: Sensitivity): DetectorConfig = when (sensitivity) {
-            Sensitivity.HIGH -> DetectorConfig(snoreThreshold = 0.3f, breathingMargin = 0.15f, triggerCount = 3)
-            Sensitivity.NORMAL -> DEFAULT
-            Sensitivity.LOW -> DetectorConfig(snoreThreshold = 0.6f, breathingMargin = 0.05f, triggerCount = 4)
+        fun of(sensitivity: Sensitivity, model: SnoreModel? = null): DetectorConfig {
+            val base = when (sensitivity) {
+                Sensitivity.HIGH -> DetectorConfig(snoreThreshold = 0.3f, breathingMargin = 0.15f, triggerCount = 3)
+                Sensitivity.NORMAL -> DEFAULT
+                Sensitivity.LOW -> DetectorConfig(snoreThreshold = 0.6f, breathingMargin = 0.05f, triggerCount = 4)
+            }
+            return if (model == null) base else base.copy(model = model, modelThreshold = model.thresholdFor(sensitivity))
         }
     }
 }

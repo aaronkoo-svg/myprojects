@@ -68,7 +68,7 @@ class LiveListener @Inject constructor(
         chunks = Channel(Channel.UNLIMITED)
         _state.value = LiveState(running = true)
         job = s.launch {
-            val config = DetectorConfig.of(settings.current().sensitivity)
+            val config = DetectorConfig.of(settings.current().sensitivity, SnoreModels.load(context))
             val classifier: YamnetClassifier? = try {
                 YamnetClassifier.create(context, config)
             } catch (e: Throwable) {

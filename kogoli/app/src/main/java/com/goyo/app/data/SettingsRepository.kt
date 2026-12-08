@@ -58,6 +58,7 @@ class SettingsRepository @Inject constructor(
         val launches = intPreferencesKey("launch_count")
         val lastReminder = longPreferencesKey("last_bedtime_reminder")
         val sensitivity = stringPreferencesKey("sensitivity")
+        val installId = stringPreferencesKey("install_id")
     }
 
     val settings: Flow<Settings> = store.data.map { p ->
@@ -93,6 +94,15 @@ class SettingsRepository @Inject constructor(
     suspend fun addCustomTag(tag: String) = store.edit { it[K.customTags] = (it[K.customTags] ?: emptySet()) + tag }
     suspend fun setAdsRemoved(removed: Boolean) = store.edit { it[K.adsRemoved] = removed }
     suspend fun setLastAdShownAt(at: Long) = store.edit { it[K.lastAd] = at }
+    /** 내보내는 학습 데이터에서 밤을 익명으로 묶는 데만 쓰는 무작위 값(기기·계정 정보 아님) */
+    suspend fun installId(): String {
+        var id = ""
+        store.edit { p ->
+            id = p[K.installId] ?: java.util.UUID.randomUUID().toString().also { p[K.installId] = it }
+        }
+        return id
+    }
+
     suspend fun setSensitivity(level: Sensitivity) = store.edit { it[K.sensitivity] = level.name }
     suspend fun setLastBedtimeReminder(bedAt: Long) = store.edit { it[K.lastReminder] = bedAt }
     suspend fun incrementLaunchCount() = store.edit { it[K.launches] = (it[K.launches] ?: 0) + 1 }

@@ -49,6 +49,8 @@ class NightRepository @Inject constructor(
 
     suspend fun setNotSnore(eventId: Long, notSnore: Boolean) = dao.setNotSnore(eventId, notSnore)
 
+    suspend fun setLabel(eventId: Long, label: SnoreLabel?) = dao.setLabel(eventId, label)
+
     suspend fun addTag(sessionId: Long, tag: String) = dao.addTag(NightTagEntity(sessionId, tag))
 
     suspend fun removeTag(sessionId: Long, tag: String) = dao.removeTag(sessionId, tag)

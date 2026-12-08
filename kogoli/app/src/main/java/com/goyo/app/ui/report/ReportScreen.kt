@@ -83,7 +83,7 @@ import com.goyo.app.util.Formats
 
 /** 05 아침 리포트, 05a 측정 끊긴 밤 */
 @Composable
-fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
+fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: ReportViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val player by vm.playerState.collectAsStateWithLifecycle()
     val u = ui ?: return
@@ -173,6 +173,25 @@ fun ReportScreen(onBack: () -> Unit, vm: ReportViewModel = hiltViewModel()) {
                     Divider()
                 }
                 Text("길게 누르면 코골이가 아닌 소리를 뺄 수 있어요", style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 10.dp))
+            }
+            if (u.playableClips.isNotEmpty()) {
+                // 모든 소리를 듣고 코골이 맞음/아님 표시(라벨 → 학습 데이터)
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.5.dp, GoyoColor.Accent, RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button) { onOpenSounds(night.id) }
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("저장된 소리 ${u.playableClips.size}개 모두 듣기", style = type.section, color = GoyoColor.Accent)
+                        Text("코골이 맞음/아님을 표시하면 감지가 더 정확해져요", style = type.caption, color = GoyoColor.Text2)
+                    }
+                    Icon(GoyoIcon.CHEVRON_RIGHT, GoyoColor.Accent, size = 20.dp)
+                }
             }
             Spacer(Modifier.height(40.dp))
             // 잘못 켠 밤·시험한 밤을 지울 수 있게
@@ -467,7 +486,8 @@ private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () 
         Column(Modifier.weight(1f)) {
             Text(Formats.clock(rep.event.startAt), style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f), color = GoyoColor.Accent)
             Text(
-                if (clip != null) "${Labels.intensity(rep.event.intensity)} · ${Labels.clipLength(clip.durationMs)}" else "${Labels.intensity(rep.event.intensity)} · ${noClipReason(rep)}",
+                (if (clip != null) "${Labels.intensity(rep.event.intensity)} · ${Labels.clipLength(clip.durationMs)}" else "${Labels.intensity(rep.event.intensity)} · ${noClipReason(rep)}") +
+                    if (rep.event.userLabel == com.goyo.app.data.SnoreLabel.SNORE) " · 코골이 맞음" else "",
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )

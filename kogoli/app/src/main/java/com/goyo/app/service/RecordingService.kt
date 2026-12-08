@@ -182,7 +182,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         val now = System.currentTimeMillis()
         val st = settings.current()
         retentionDays = st.retentionDays
-        config = DetectorConfig.of(st.sensitivity)
+        config = DetectorConfig.of(st.sensitivity, com.goyo.app.audio.SnoreModels.load(this))
         statusHolder.update {
             it.copy(
                 debug = it.debug.copy(
@@ -235,6 +235,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         }
         log(DeviceSnapshot.header(this))
         log(DeviceSnapshot.line(this))
+        log("감지: 감도 ${st.sensitivity}, " + (config.model?.let { "학습 모델 ${it.version}(기준 ${config.modelThreshold})" } ?: "규칙(코골이 ≥ ${config.snoreThreshold}, 숨소리 차이 ≤ ${config.breathingMargin})"))
 
         // AI 모델
         try {

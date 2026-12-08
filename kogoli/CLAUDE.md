@@ -24,6 +24,7 @@ Kotlin, Jetpack Compose(Material 3 위에 커스텀 테마), MVVM, Coroutines·F
 - `data`: Room(Session, Interruption(끊긴 구간), SnoreEvent, Clip, NightTag), DataStore(설정)
 - `ui`: 화면별 Compose. 공통 컴포넌트(주 버튼, 칩, 작은 커버, 망점 그림, 표지판 경고, 하단 탭)
 - `ads`: 앱 오프닝 광고, 광고 제거 결제
+- `tools/train`: 사용자 라벨(학습 데이터 보내기 zip)로 코골이 분류기 학습. 지금 규칙보다 나을 때만 `assets/snore_model.txt`로
 
 ## 만드는 순서
 
