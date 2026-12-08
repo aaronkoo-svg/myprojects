@@ -1,5 +1,6 @@
 package com.goyo.app.screens
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
@@ -355,6 +356,30 @@ class ScreenshotTest {
     @Test fun dailyArmed() = daily("daily-2-armed", LocalTime.of(22, 30), MeasurePhase.STANDBY)
     @Test fun dailyRecording() = daily("daily-3-recording", LocalTime.of(1, 0), MeasurePhase.MEASURING)
     @Test fun dailyMorning() = daily("daily-4-morning", LocalTime.of(8, 0), null)
+
+    @Test
+    @Config(qualifiers = "ko-w390dp-h300dp-xhdpi")
+    fun secondsText() = shoot("seconds-text") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.goyo.app.ui.theme.GoyoColor.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            com.goyo.app.ui.measure.ClockRing("03:58", 42, "기상 07:00", true, com.goyo.app.ui.measure.SecondsStyle.TEXT)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ko-w390dp-h300dp-xhdpi")
+    fun secondsHand() = shoot("seconds-hand") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.goyo.app.ui.theme.GoyoColor.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            com.goyo.app.ui.measure.ClockRing("03:58", 42, "기상 07:00", true, com.goyo.app.ui.measure.SecondsStyle.HAND)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "ko-w390dp-h300dp-xhdpi")
+    fun secondsFill() = shoot("seconds-fill") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(com.goyo.app.ui.theme.GoyoColor.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            com.goyo.app.ui.measure.ClockRing("03:58", 42, "기상 07:00", true, com.goyo.app.ui.measure.SecondsStyle.FILL)
+        }
+    }
 
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }

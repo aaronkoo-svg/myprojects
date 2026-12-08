@@ -158,7 +158,7 @@ fun MeasureScreen(
             Spacer(Modifier.weight(1f))
             ClockRing(
                 clock = Formats.clockBig(now),
-                seconds = Formats.seconds(now),
+                second = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).second,
                 caption = when {
                     measuring -> stringResource(R.string.measure_wake, Formats.clock(status.wakeAt))
                     status.mode == MeasureMode.ON_SNORE -> stringResource(R.string.measure_on_snore)
@@ -223,33 +223,48 @@ fun MeasureScreen(
     }
 }
 
+/** 초를 보여 주는 방식: 숫자 / 점 하나가 돈다 / 점이 차오른다 */
+internal enum class SecondsStyle { TEXT, HAND, FILL }
+
 @Composable
-private fun ClockRing(clock: String, seconds: String, caption: String, measuring: Boolean) {
+internal fun ClockRing(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.TEXT) {
     val type = LocalGoyoType.current
     val dotColor = if (measuring) GoyoColor.Accent else GoyoColor.Text2
+    val dimDot = dotColor.copy(alpha = 0.28f)
     val ringColor = if (measuring) GoyoColor.Accent35 else GoyoColor.Divider
     Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val c = center
-            val outer = size.minDimension / 2 - 3.dp.toPx()
-            val n = 72
+            val outer = size.minDimension / 2 - 4.dp.toPx()
+            // 바깥 점 60개 = 1분. 12시 방향이 0초
+            val n = 60
             for (i in 0 until n) {
-                val a = 2 * Math.PI * i / n
-                drawCircle(dotColor, 2.2.dp.toPx(), Offset(c.x + (outer * cos(a)).toFloat(), c.y + (outer * sin(a)).toFloat()))
+                val a = 2 * Math.PI * i / n - Math.PI / 2
+                val p = Offset(c.x + (outer * cos(a)).toFloat(), c.y + (outer * sin(a)).toFloat())
+                when (style) {
+                    SecondsStyle.TEXT -> drawCircle(dotColor, 2.2.dp.toPx(), p)
+                    SecondsStyle.HAND ->
+                        if (i == second) drawCircle(dotColor, 4.2.dp.toPx(), p) else drawCircle(dimDot, 2.2.dp.toPx(), p)
+                    SecondsStyle.FILL ->
+                        drawCircle(if (i <= second) dotColor else dimDot, if (i == second) 3.4.dp.toPx() else 2.2.dp.toPx(), p)
+                }
             }
             drawCircle(ringColor, outer - 22.dp.toPx(), c, style = Stroke(1.dp.toPx()))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val clockColor = if (measuring) GoyoColor.Accent else StandbyText
-            // 시:분은 크게, 초는 오른쪽에 작게(1초마다 바뀌어 살아 있는 게 보이게)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(clock, style = type.measureClock.copy(fontSize = type.measureClock.fontSize * 0.82f), color = clockColor)
-                Text(
-                    seconds,
-                    style = type.measureClock.copy(fontSize = type.measureClock.fontSize * 0.3f),
-                    color = clockColor,
-                    modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
-                )
+            if (style == SecondsStyle.TEXT) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(clock, style = type.measureClock.copy(fontSize = type.measureClock.fontSize * 0.82f), color = clockColor)
+                    Text(
+                        "%02d".format(second),
+                        style = type.measureClock.copy(fontSize = type.measureClock.fontSize * 0.3f),
+                        color = clockColor,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 10.dp),
+                    )
+                }
+            } else {
+                Text(clock, style = type.measureClock, color = clockColor)
             }
             Text(caption, style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = GoyoColor.Text2)
         }
