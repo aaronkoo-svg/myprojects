@@ -25,7 +25,7 @@
     <string name="notif_morning_short_text">눌러서 어젯밤 기록 보기</string>
 
     <string name="notif_stopped_title">측정을 멈췄어요</string>
-    <string name="notif_stopped_text">잘못 눌렀다면 다시 시작하세요</string>
+    <string name="notif_stopped_text">잘못 눌렀다면 앱에서 [측정 시작]을 누르면 이어서 기록해요</string>
     <string name="mode_scheduled">정한 시간부터</string>
     <string name="mode_on_snore">코골이가 들리면</string>
     <string name="repeat_every_day">매일</string>

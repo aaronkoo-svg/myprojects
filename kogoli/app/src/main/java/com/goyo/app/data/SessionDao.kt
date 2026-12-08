@@ -30,6 +30,10 @@ interface SessionDao {
     @Query("UPDATE session SET endedAt = NULL, endReason = NULL, lastHeartbeatAt = :at WHERE id = :id")
     suspend fun reopen(id: Long, at: Long)
 
+    /** 같은 밤(취침·기상 시각이 같음)에 멈추기로 끝난 측정 중 가장 최근 것 */
+    @Query("SELECT * FROM session WHERE bedAt = :bedAt AND wakeAt = :wakeAt AND endReason = 'USER_STOP' ORDER BY startedAt DESC LIMIT 1")
+    suspend fun stoppedSessionOf(bedAt: Long, wakeAt: Long): SessionEntity?
+
     @Query("SELECT * FROM session WHERE endedAt IS NULL AND startedAt < :before")
     suspend fun openSessionsStartedBefore(before: Long): List<SessionEntity>
 

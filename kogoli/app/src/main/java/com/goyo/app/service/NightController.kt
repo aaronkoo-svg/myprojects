@@ -18,6 +18,7 @@ class NightController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
     private val status: MeasureStatusHolder,
+    private val dao: com.goyo.app.data.SessionDao,
 ) {
     fun hasMicPermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -28,7 +29,12 @@ class NightController @Inject constructor(
         if (status.status.value.phase.isRunning) return true
         val s = settings.current()
         if (s.times.bed == s.times.wake) return false
-        RecordingService.start(context, NightPlanner.plan(ZonedDateTime.now(), s.times.bed, s.times.wake), s.mode)
+        val plan = NightPlanner.plan(ZonedDateTime.now(), s.times.bed, s.times.wake)
+        // 측정 시간 안에 멈췄다가 다시 켜면 같은 밤으로 이어서 기록(기록이 둘로 나뉘지 않게)
+        val stopped = if (NightPlanner.offerRestartAfterStop(plan, System.currentTimeMillis())) {
+            dao.stoppedSessionOf(plan.bedAt.toEpochMilli(), plan.wakeAt.toEpochMilli())
+        } else null
+        RecordingService.start(context, plan, stopped?.mode ?: s.mode, stopped?.id ?: 0L)
         return true
     }
 

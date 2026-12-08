@@ -102,16 +102,7 @@ object NightNotifications {
 
     fun postStopped(context: Context, sessionId: Long, plan: NightPlan, mode: MeasureMode) {
         if (!canNotify(context)) return
-        val restart = Intent(context, MainActivity::class.java)
-            .setAction(MainActivity.ACTION_RESTART)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            .putExtra(MainActivity.EXTRA_SESSION_ID, sessionId)
-            .putExtra(MainActivity.EXTRA_BED_AT, plan.bedAt.toEpochMilli())
-            .putExtra(MainActivity.EXTRA_WAKE_AT, plan.wakeAt.toEpochMilli())
-            .putExtra(MainActivity.EXTRA_MODE, mode.name)
-        val restartPi = PendingIntent.getActivity(
-            context, 5, restart, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        // [다시 시작] 버튼은 없음: 누르면 홈으로, 거기서 [측정 시작]을 누르면 같은 밤으로 이어짐(NightController)
         val n = NotificationCompat.Builder(context, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat_goyo)
             .setColor(ACCENT)
@@ -119,7 +110,6 @@ object NightNotifications {
             .setContentText(context.getString(R.string.notif_stopped_text))
             .setAutoCancel(true)
             .setContentIntent(openApp(context, MainActivity.ACTION_OPEN_HOME))
-            .addAction(0, context.getString(R.string.notif_action_restart), restartPi)
             .build()
         notifySafely(context, ID_RESULT, n)
     }
