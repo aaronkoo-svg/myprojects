@@ -1,5 +1,6 @@
 package com.goyo.app.ui.measure
 
+import androidx.compose.foundation.border
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.goyo.app.R
@@ -85,6 +86,7 @@ private val StandbyText = Color(0xFFDDDDDD)
 fun MeasureScreen(
     onFinished: (Long?) -> Unit,
     onBack: () -> Unit = {},
+    headerStyle: HeaderStyle = HeaderStyle.CURRENT,
     vm: MeasureViewModel = hiltViewModel(),
 ) {
     val type = LocalGoyoType.current
@@ -146,6 +148,9 @@ fun MeasureScreen(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val left = ((status.bedAt - now) / 60_000).coerceAtLeast(0)
+            val leftText = if (left >= 60) "${left / 60}시간 ${left % 60}분" else "${left}분"
+            if (headerStyle == HeaderStyle.CURRENT || measuring) {
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 // 뒤로: 측정은 그대로 두고 홈으로(홈에서 [측정 화면 열기]로 돌아옴)
                 IconButton(GoyoIcon.BACK, stringResource(R.string.measure_back), GoyoColor.Text2, onBack)
@@ -154,6 +159,39 @@ fun MeasureScreen(
                 Spacer(Modifier.width(12.dp))
                 Text(if (measuring) stringResource(R.string.measure_on) else stringResource(R.string.measure_waiting), style = type.section, color = accent, modifier = Modifier.weight(1f))
                 IconButton(GoyoIcon.INFO, stringResource(R.string.settings_how), GoyoColor.Text2, { showInfo = true })
+            }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(GoyoIcon.BACK, stringResource(R.string.measure_back), GoyoColor.Text2, onBack)
+                    Spacer(Modifier.weight(1f))
+                    IconButton(GoyoIcon.INFO, stringResource(R.string.settings_how), GoyoColor.Text2, { showInfo = true })
+                }
+                when (headerStyle) {
+                    HeaderStyle.BIG -> Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text("대기 중", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 0.75f), color = StandbyText)
+                        Spacer(Modifier.height(6.dp))
+                        Text("${Formats.clock(status.bedAt)}에 측정을 시작해요 · ${leftText} 남음", style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = GoyoColor.Text2)
+                    }
+                    HeaderStyle.CHIP -> Row(
+                        Modifier.padding(top = 12.dp).clip(CircleShape).then(androidx.compose.ui.Modifier.border(2.dp, StandbyText, CircleShape)).padding(horizontal = 22.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(StandbyText))
+                        Spacer(Modifier.width(10.dp))
+                        Text("대기 중 · ${leftText} 뒤 측정 시작", style = type.section, color = StandbyText)
+                    }
+                    else -> Row(
+                        Modifier.fillMaxWidth().padding(top = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(GoyoColor.Surface).padding(horizontal = 18.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(StandbyText))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("대기 중", style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = StandbyText)
+                            Text("${Formats.clock(status.bedAt)}부터 측정 · ${leftText} 남음", style = type.bodySmall, color = GoyoColor.Text2)
+                        }
+                    }
+                }
             }
             Spacer(Modifier.weight(1f))
             ClockRing(
@@ -222,6 +260,9 @@ fun MeasureScreen(
         )
     }
 }
+
+/** 대기 중 머리 표시 시안 */
+enum class HeaderStyle { CURRENT, BIG, CHIP, BAND }
 
 /** 초를 보여 주는 방식: 숫자 / 점 하나가 돈다 / 점이 차오른다 */
 internal enum class SecondsStyle { TEXT, HAND, FILL }
