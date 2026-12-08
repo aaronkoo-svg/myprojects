@@ -5,7 +5,11 @@ import android.content.Context
 import com.goyo.app.BuildConfig
 import com.goyo.app.data.SettingsRepository
 import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.VideoOptions
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdOptions
 import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
@@ -67,13 +71,24 @@ class AdsManager @Inject constructor(
         )
     }
 
+    /** 리포트 카드 광고(네이티브) 하나를 불러옵니다. 규칙은 부르는 쪽에서 [AdPolicy.canShowNative]로 확인 */
+    fun loadNative(onLoaded: (NativeAd) -> Unit) {
+        init()
+        AdLoader.Builder(context, BuildConfig.ADMOB_NATIVE_UNIT)
+            .forNativeAd { onLoaded(it) }
+            .withNativeAdOptions(NativeAdOptions.Builder().setVideoOptions(VideoOptions.Builder().setStartMuted(true).build()).build())
+            .build()
+            .loadAd(AdRequest.Builder().build())
+    }
+
     /** 규칙에 맞고 광고가 준비됐으면 보여줍니다. 끝나면(또는 안 보여주면) [onDone] */
     fun maybeShow(activity: Activity, measuringScreenVisible: Boolean, onDone: () -> Unit) {
         scope.launch {
             val s = settings.current()
             val now = System.currentTimeMillis()
             val current = ad
-            if (showing || current == null || !AdPolicy.canShow(s.launchCount, s.adsRemoved, s.lastAdShownAt, now, measuringScreenVisible)) {
+            val hour = java.time.LocalTime.now().hour
+            if (showing || current == null || !AdPolicy.canShow(s.launchCount, s.adsRemoved, s.lastAdShownAt, now, measuringScreenVisible, hour)) {
                 if (!s.adsRemoved) load()
                 onDone()
                 return@launch

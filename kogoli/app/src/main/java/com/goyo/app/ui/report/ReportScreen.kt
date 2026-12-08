@@ -80,12 +80,16 @@ import com.goyo.app.ui.theme.GoyoColor
 import com.goyo.app.ui.theme.LocalGoyoType
 import com.goyo.app.ui.theme.nightArtFor
 import com.goyo.app.util.Formats
+import com.goyo.app.ui.measure.findActivity
 
 /** 05 아침 리포트, 05a 측정 끊긴 밤 */
 @Composable
 fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: ReportViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val player by vm.playerState.collectAsStateWithLifecycle()
+    val showNativeAd by vm.showNativeAd.collectAsStateWithLifecycle()
+    val offerPaywall by vm.offerPaywall.collectAsStateWithLifecycle()
+    val billing by vm.billingState.collectAsStateWithLifecycle()
     val u = ui ?: return
     val night = u.night
     val s = night.summary
@@ -155,6 +159,12 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             Spacer(Modifier.height(32.dp))
             TagCard(u.tags, u.selectedTags, onToggle = vm::toggleTag, onAdd = { addingTag = true })
 
+            // 카드 광고: 태그와 대표 소리 사이(낮에만, 광고 제거를 사면 없음)
+            if (showNativeAd) {
+                Spacer(Modifier.height(24.dp))
+                NativeAdCard(vm::loadNativeAd)
+            }
+
             if (u.representatives.isNotEmpty()) {
                 Spacer(Modifier.height(32.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,6 +215,15 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             ) { Text("이 밤 기록 지우기", style = type.bodySmall, color = GoyoColor.Text2) }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (offerPaywall) {
+        com.goyo.app.ui.components.PaywallSheet(
+            price = billing.price,
+            onBuy = { context.findActivity()?.let(vm::purchase) },
+            onRestore = vm::restore,
+            onDismiss = vm::dismissPaywall,
+        )
     }
 
     if (confirmDelete) {

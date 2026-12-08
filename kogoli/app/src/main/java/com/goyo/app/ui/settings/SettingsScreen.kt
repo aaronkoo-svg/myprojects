@@ -226,20 +226,12 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
     }
 
     if (paywall) {
-        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = { paywall = false },
-            sheetState = sheet,
-            containerColor = GoyoColor.Accent,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            dragHandle = { Box(Modifier.padding(top = 12.dp).width(36.dp).height(4.dp).clip(CircleShape).background(GoyoColor.Black.copy(alpha = 0.3f))) },
-        ) {
-            Paywall(
-                price = billing.price,
-                onBuy = { context.findActivity()?.let(vm::purchase) },
-                onRestore = vm::restore,
-            )
-        }
+        com.goyo.app.ui.components.PaywallSheet(
+            price = billing.price,
+            onBuy = { context.findActivity()?.let(vm::purchase) },
+            onRestore = vm::restore,
+            onDismiss = { paywall = false },
+        )
         LaunchedEffect(settings.adsRemoved) { if (settings.adsRemoved) paywall = false }
     }
 }
@@ -335,38 +327,3 @@ private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
     )
 }
 
-/** 광고 제거 결제 시트(라벤더) */
-@Composable
-private fun Paywall(price: String, onBuy: () -> Unit, onRestore: () -> Unit) {
-    val type = LocalGoyoType.current
-    Box(Modifier.fillMaxWidth().clipToBounds()) {
-        Canvas(Modifier.matchParentSize()) {
-            val d = 168.dp.toPx()
-            drawHalftone(ArtShape.DISC, Rect(Offset(size.width - d * 0.72f, 10.dp.toPx()), Size(d, d)))
-        }
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
-            Text("광고 없이\n쓰기", style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Black)
-            Spacer(Modifier.height(20.dp))
-            Text("한 번 결제로 계속 광고 없이 쓸 수 있어요.\n측정 기능은 똑같아요.", style = type.body.copy(fontWeight = FontWeight.Medium), color = GoyoColor.Black)
-            Spacer(Modifier.height(24.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(price, style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 0.8f), color = GoyoColor.Black)
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    "한 번 결제",
-                    style = type.label.copy(fontSize = type.label.fontSize * 1.1f),
-                    color = GoyoColor.Black,
-                    modifier = Modifier.border(1.5.dp, GoyoColor.Black, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-            Spacer(Modifier.height(20.dp))
-            PrimaryButton("구매하기", onBuy, container = GoyoColor.Black, content = GoyoColor.Text)
-            Box(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(role = Role.Button, onClick = onRestore),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("구매 복원", style = type.section.copy(textDecoration = TextDecoration.Underline), color = GoyoColor.Black)
-            }
-        }
-    }
-}

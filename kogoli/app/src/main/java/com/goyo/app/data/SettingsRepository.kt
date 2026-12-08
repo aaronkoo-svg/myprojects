@@ -39,6 +39,8 @@ data class Settings(
     val lastBedtimeReminder: Long = 0,
     /** 코골이 감도 */
     val sensitivity: Sensitivity = Sensitivity.NORMAL,
+    /** 광고 제거 제안을 이미 보여 줬는지(한 번만) */
+    val paywallOffered: Boolean = false,
 )
 
 @Singleton
@@ -59,6 +61,7 @@ class SettingsRepository @Inject constructor(
         val lastReminder = longPreferencesKey("last_bedtime_reminder")
         val sensitivity = stringPreferencesKey("sensitivity")
         val installId = stringPreferencesKey("install_id")
+        val paywallOffered = booleanPreferencesKey("paywall_offered")
     }
 
     val settings: Flow<Settings> = store.data.map { p ->
@@ -77,6 +80,7 @@ class SettingsRepository @Inject constructor(
             lastAdShownAt = p[K.lastAd] ?: 0,
             launchCount = p[K.launches] ?: 0,
             lastBedtimeReminder = p[K.lastReminder] ?: 0,
+            paywallOffered = p[K.paywallOffered] ?: false,
             sensitivity = p[K.sensitivity]?.let { runCatching { Sensitivity.valueOf(it) }.getOrNull() } ?: Sensitivity.NORMAL,
         )
     }
@@ -103,6 +107,7 @@ class SettingsRepository @Inject constructor(
         return id
     }
 
+    suspend fun setPaywallOffered() = store.edit { it[K.paywallOffered] = true }
     suspend fun setSensitivity(level: Sensitivity) = store.edit { it[K.sensitivity] = level.name }
     suspend fun setLastBedtimeReminder(bedAt: Long) = store.edit { it[K.lastReminder] = bedAt }
     suspend fun incrementLaunchCount() = store.edit { it[K.launches] = (it[K.launches] ?: 0) + 1 }

@@ -134,10 +134,8 @@ fun GoyoRoot(
             return@LaunchedEffect
         }
         when (a) {
-            LaunchAction.StartTonight -> if (host.startTonight()) {
-                // 측정을 먼저 켜고 광고, 그다음 측정 화면
-                host.maybeShowAd(false) { nav.navigateSingle(Routes.MEASURE) }
-            }
+            // 취침 알림: 광고 없이 바로 측정 화면(밤에는 광고를 띄우지 않음)
+            LaunchAction.StartTonight -> if (host.startTonight()) nav.navigateSingle(Routes.MEASURE)
             is LaunchAction.Restart -> if (host.resume(a)) nav.navigateSingle(Routes.MEASURE)
             is LaunchAction.OpenReport -> nav.navigateSingle(Routes.report(a.sessionId))
             LaunchAction.OpenMeasure -> nav.navigateSingle(Routes.MEASURE)

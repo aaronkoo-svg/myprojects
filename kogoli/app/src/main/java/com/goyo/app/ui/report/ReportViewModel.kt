@@ -17,6 +17,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -44,7 +45,40 @@ class ReportViewModel @Inject constructor(
     private val repository: NightRepository,
     private val settings: SettingsRepository,
     private val player: ClipPlayer,
+    private val ads: com.goyo.app.ads.AdsManager,
+    private val billing: com.goyo.app.ads.BillingManager,
 ) : ViewModel() {
+    /** 리포트 카드 광고: 광고 제거를 안 샀고 낮일 때만 */
+    val showNativeAd: StateFlow<Boolean> = settings.settings
+        .map { com.goyo.app.ads.AdPolicy.canShowNative(it.adsRemoved, java.time.LocalTime.now().hour) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun loadNativeAd(onLoaded: (com.google.android.gms.ads.nativead.NativeAd) -> Unit) = ads.loadNative(onLoaded)
+
+    /** 광고 제거 제안(기록이 3밤 쌓인 뒤 리포트에서 한 번만) */
+    private val _offerPaywall = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val offerPaywall: StateFlow<Boolean> = _offerPaywall
+    val billingState = billing.state
+
+    init {
+        viewModelScope.launch {
+            val s = settings.current()
+            val nights = repository.finished(60).first().count { !NightRepository.toNight(it).summary.tooShort }
+            if (com.goyo.app.ads.AdPolicy.shouldOfferPaywall(nights, s.adsRemoved, s.paywallOffered)) {
+                settings.setPaywallOffered()
+                billing.connect()
+                _offerPaywall.value = true
+            }
+        }
+    }
+
+    fun dismissPaywall() {
+        _offerPaywall.value = false
+    }
+
+    fun purchase(activity: android.app.Activity) = billing.purchase(activity)
+    fun restore() = billing.refresh(userAction = true)
+
     val sessionId: Long = savedState.get<Long>("id") ?: 0L
 
     val ui: StateFlow<ReportUi?> = combine(
