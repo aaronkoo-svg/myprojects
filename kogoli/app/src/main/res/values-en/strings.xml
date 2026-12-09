@@ -116,7 +116,7 @@
     <string name="home_last_night">Last night</string>
     <string name="home_first_time">First time?</string>
     <string name="home_tip_distance">Place the phone 30–50 cm from your head</string>
-    <string name="home_tip_mic">Mic facing you, plugged in</string>
+    <string name="home_tip_mic">Bottom of the phone (charging port) toward your face, plugged in</string>
     <string name="home_tip_filter">Fan and TV sounds are filtered out</string>
     <string name="home_early_on">Start now</string>
     <string name="home_early_wait">Wait for reminder</string>
@@ -343,4 +343,5 @@
     <string name="battery_low_title">Battery is at %1$d%%</string>
     <string name="battery_low_text">It may run out overnight. Please plug in your phone.</string>
     <string name="battery_low_start">Start anyway</string>
+    <string name="history_compare_same">%1$s: avg %2$d · Other nights: %3$d · No big difference</string>
 </resources>

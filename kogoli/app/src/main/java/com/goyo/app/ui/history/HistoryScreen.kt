@@ -83,7 +83,10 @@ fun HistoryScreen(onOpenReport: (Long) -> Unit, vm: HistoryViewModel = hiltViewM
         u.compare?.let { c ->
             Spacer(Modifier.height(8.dp))
             Text(
-                stringResource(R.string.history_compare, tagNightLabel(androidx.compose.ui.platform.LocalContext.current, c.tag), c.withAvg, c.withoutAvg),
+                stringResource(
+                    // 차이가 3점보다 작으면 "큰 차이 없어요"
+                    if (kotlin.math.abs(c.withAvg - c.withoutAvg) < 3) R.string.history_compare_same else R.string.history_compare,
+                    tagNightLabel(androidx.compose.ui.platform.LocalContext.current, c.tag), c.withAvg, c.withoutAvg),
                 style = type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = GoyoColor.Text,
             )

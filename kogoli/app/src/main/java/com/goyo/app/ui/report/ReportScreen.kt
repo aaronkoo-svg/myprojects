@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,7 +122,13 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         }
     }
 
-    Column(Modifier.fillMaxSize().background(GoyoColor.Black).verticalScroll(rememberScrollState())) {
+    val scroll = rememberScrollState()
+    // 결제 안내는 리포트를 끝까지 본 뒤에(처음부터 점수를 가리지 않게)
+    var readBottom by remember { mutableStateOf(false) }
+    LaunchedEffect(scroll.value, scroll.maxValue) {
+        if (scroll.maxValue > 0 && scroll.value >= scroll.maxValue - 80) readBottom = true
+    }
+    Column(Modifier.fillMaxSize().background(GoyoColor.Black).verticalScroll(scroll)) {
         if (!interrupted) {
             Cover(night, bins, u.representatives, onBack)
             ScoreBlock(s.score, s.quiet, u.delta, u.deltaFromYesterday)
@@ -223,7 +230,8 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         }
     }
 
-    if (offerPaywall) {
+    if (offerPaywall && readBottom) {
+        LaunchedEffect(Unit) { vm.markPaywallShown() }
         com.goyo.app.ui.components.PaywallSheet(
             price = billing.price.ifEmpty { stringResource(R.string.price_fallback) },
             onBuy = { context.findActivity()?.let(vm::purchase) },

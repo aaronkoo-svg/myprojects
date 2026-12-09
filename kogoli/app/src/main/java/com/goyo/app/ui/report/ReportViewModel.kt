@@ -68,12 +68,14 @@ class ReportViewModel @Inject constructor(
             val s = settings.current()
             val nights = repository.finished(60).first().count { !NightRepository.toNight(it).summary.tooShort }
             if (com.goyo.app.ads.AdPolicy.shouldOfferPaywall(nights, s.adsRemoved, s.paywallOffered)) {
-                settings.setPaywallOffered()
+                // 한 번만: 실제로 보여 줄 때(리포트를 끝까지 봤을 때) 보여 준 것으로 저장
                 billing.connect()
                 _offerPaywall.value = true
             }
         }
     }
+
+    fun markPaywallShown() = viewModelScope.launch { settings.setPaywallOffered() }
 
     fun dismissPaywall() {
         _offerPaywall.value = false

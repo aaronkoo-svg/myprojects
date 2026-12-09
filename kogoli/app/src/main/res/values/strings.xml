@@ -116,7 +116,7 @@
     <string name="home_last_night">어젯밤</string>
     <string name="home_first_time">처음이라면</string>
     <string name="home_tip_distance">폰은 머리에서 30~50cm 거리에</string>
-    <string name="home_tip_mic">마이크가 몸 쪽을 향하게, 충전기에 연결</string>
+    <string name="home_tip_mic">폰 아랫부분(충전 단자 쪽)을 얼굴 쪽으로, 충전기에 연결</string>
     <string name="home_tip_filter">선풍기·TV 소리는 자동으로 걸러요</string>
     <string name="home_early_on">지금 켜 두기</string>
     <string name="home_early_wait">알림 기다리기</string>
@@ -338,4 +338,5 @@
     <string name="battery_low_title">배터리가 %1$d%%예요</string>
     <string name="battery_low_text">밤새 측정하면 중간에 꺼질 수 있어요. 충전기에 연결해 주세요.</string>
     <string name="battery_low_start">그래도 시작</string>
+    <string name="history_compare_same">%1$s 평균 %2$d점 · 그 외 %3$d점 · 큰 차이 없어요</string>
 </resources>

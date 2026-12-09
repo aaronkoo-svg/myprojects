@@ -249,11 +249,16 @@ fun HomeScreen(
                 val last = list.firstOrNull()
                 // 가장 최근 기록이 어젯밤 것이 아니면(며칠 쉬었으면) "최근 기록"
                 val isLastNight = last == null || last.date == today.minusDays(1) || last.date == today
-                Text(stringResource(if (isLastNight) R.string.home_last_night else R.string.home_recent), style = type.section, color = GoyoColor.Text)
-                Spacer(Modifier.height(16.dp))
+                // 마이크 권한을 받기 전 첫날에는 빈 카드 없이 "처음이라면"만(무엇부터 할지 흐리지 않게)
+                if (last != null || hasMic) {
+                    Text(stringResource(if (isLastNight) R.string.home_last_night else R.string.home_recent), style = type.section, color = GoyoColor.Text)
+                    Spacer(Modifier.height(16.dp))
+                }
                 if (last == null) {
-                    EmptyLastNight()
-                    Spacer(Modifier.height(32.dp))
+                    if (hasMic) {
+                        EmptyLastNight()
+                        Spacer(Modifier.height(32.dp))
+                    }
                     Text(stringResource(R.string.home_first_time), style = type.section, color = GoyoColor.Text)
                     NumberedRow(1, null, stringResource(R.string.home_tip_distance))
                     Divider()
