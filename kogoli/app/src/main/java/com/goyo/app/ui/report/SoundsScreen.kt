@@ -76,7 +76,7 @@ fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
                             style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f),
                             color = if (label == SnoreLabel.NOT_SNORE) GoyoColor.Text2 else GoyoColor.Accent,
                         )
-                        Text("${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, item.clip.intensity)} · ${Labels.clipLength(item.clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
+                        Text("${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, item.clip.intensity)} · ${Labels.clipLengthText(androidx.compose.ui.platform.LocalContext.current, item.clip.durationMs)}", style = type.bodySmall, color = GoyoColor.Text2)
                     }
                     PlayButton(playing, { vm.play(item) }, if (playing) stringResource(R.string.pause) else stringResource(R.string.play_sound, Formats.clock(item.clip.startAt + 3_000)))
                 }

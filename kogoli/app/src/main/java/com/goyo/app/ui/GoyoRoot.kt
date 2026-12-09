@@ -65,6 +65,8 @@ import kotlinx.coroutines.delay
 
 /** 알림·시스템에서 들어온 요청 */
 sealed interface LaunchAction {
+    /** 알림의 [멈추기]: 바로 멈추지 않고 앱에서 한 번 묻기(잠결에 잘못 누르지 않게) */
+    data object ConfirmStop : LaunchAction
     data class Restart(val sessionId: Long, val bedAt: Long, val wakeAt: Long, val mode: String) : LaunchAction
     data class OpenReport(val sessionId: Long) : LaunchAction
     data object OpenMeasure : LaunchAction
@@ -96,6 +98,7 @@ interface RootHost {
     fun loadExitAd(onLoaded: (com.google.android.gms.ads.nativead.NativeAd) -> Unit)
     /** 지금 측정이 켜져 있는지(종료 창 안내) */
     fun measuringNow(): Boolean
+    fun stopMeasuring()
 }
 
 @Composable
@@ -114,6 +117,26 @@ fun GoyoRoot(
     val route = entry?.destination?.route
     var ready by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
+    var confirmStop by remember { mutableStateOf(false) }
+    if (confirmStop) {
+        val type = com.goyo.app.ui.theme.LocalGoyoType.current
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmStop = false },
+            confirmButton = {
+                androidx.compose.material3.TextButton({ confirmStop = false; host.stopMeasuring() }) {
+                    Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.notif_action_stop), color = com.goyo.app.ui.theme.GoyoColor.Text2)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton({ confirmStop = false }) {
+                    Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.stop_short_keep), color = com.goyo.app.ui.theme.GoyoColor.Accent)
+                }
+            },
+            title = { Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.stop_confirm_title), style = type.section, color = com.goyo.app.ui.theme.GoyoColor.Text) },
+            text = { Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.stop_confirm_text), style = type.body, color = com.goyo.app.ui.theme.GoyoColor.Text2) },
+            containerColor = com.goyo.app.ui.theme.GoyoColor.Surface,
+        )
+    }
     // 홈에서 뒤로: 바로 닫지 않고 "앱을 종료할까요?"(광고 카드 하나)
     androidx.activity.compose.BackHandler(enabled = ready && route == Routes.TONIGHT) { confirmExit = true }
     if (confirmExit) ExitDialog(host, onDismiss = { confirmExit = false })
@@ -138,6 +161,10 @@ fun GoyoRoot(
             is LaunchAction.Restart -> if (host.resume(a)) nav.navigateSingle(Routes.MEASURE)
             is LaunchAction.OpenReport -> nav.navigateSingle(Routes.report(a.sessionId))
             LaunchAction.OpenMeasure -> nav.navigateSingle(Routes.MEASURE)
+            LaunchAction.ConfirmStop -> if (host.measuringNow()) {
+                nav.navigateSingle(Routes.MEASURE)
+                confirmStop = true
+            }
             LaunchAction.OpenHome -> nav.goHome()
         }
         onActionHandled()

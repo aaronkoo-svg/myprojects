@@ -124,6 +124,11 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                 val resume = intent.getLongExtra(EXTRA_RESUME_SESSION, 0)
                 start(NightPlan(Instant.ofEpochMilli(bedAt), Instant.ofEpochMilli(wakeAt)), m, resume)
             }
+            ACTION_MEASURE_NOW -> lifecycleScope.launch(worker) {
+                if (plan != null && mode == MeasureMode.SCHEDULED && statusHolder.status.value.phase == MeasurePhase.STANDBY) {
+                    beginMeasuring(System.currentTimeMillis(), "대기 → 측정(지금부터 기록하기)")
+                }
+            }
             ACTION_STOP -> {
                 if (plan == null) stopSelf() else lifecycleScope.launch(worker) { finish(EndReason.USER_STOP) }
             }
@@ -629,6 +634,11 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         private const val DEBUG_EVENTS = 12
         const val ACTION_START = "com.goyo.app.action.START"
         const val ACTION_STOP = "com.goyo.app.action.STOP"
+        const val ACTION_MEASURE_NOW = "com.goyo.app.action.MEASURE_NOW"
+
+        fun measureNow(context: Context) {
+            context.startService(Intent(context, RecordingService::class.java).setAction(ACTION_MEASURE_NOW))
+        }
         private const val EXTRA_BED_AT = "bed_at"
         private const val EXTRA_WAKE_AT = "wake_at"
         private const val EXTRA_MODE = "mode"

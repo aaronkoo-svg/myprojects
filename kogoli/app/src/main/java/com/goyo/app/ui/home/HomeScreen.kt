@@ -108,6 +108,12 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     var confirmEarly by remember { mutableStateOf<Long?>(null) }
+    var lowBattery by remember { mutableStateOf<Int?>(null) }
+    // 측정 시작: 취침까지 2시간 넘게 남았으면 한 번 묻고, 아니면 바로
+    fun proceedStart() {
+        val wait = HomeViewModel.minutesUntilBed((nowOverride ?: LocalTime.now()), s.times.bed, s.times.wake)
+        if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(context.findActivity(), onOpenMeasure)
+    }
     // 알림 켜기: Android 13+는 권한 창으로 먼저 묻고, 다시 물을 수 없거나(두 번 거절) 앱 알림을 끈 경우엔 설정으로
     fun openNotificationSettings() = context.startActivity(
         android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
@@ -220,8 +226,9 @@ fun HomeScreen(
                     // 주 버튼 옆에 같은 높이의 보조 버튼(측정 테스트 → 08 소리 확인)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PrimaryButton(stringResource(R.string.home_start), {
-                            val wait = HomeViewModel.minutesUntilBed((nowOverride ?: LocalTime.now()), s.times.bed, s.times.wake)
-                            if (wait > HomeViewModel.CONFIRM_IF_WAIT_MIN) confirmEarly = wait else vm.start(context.findActivity(), onOpenMeasure)
+                            // 충전 중이 아니고 배터리가 30% 미만이면 먼저 알림(밤중에 꺼지지 않게)
+                            val level = batteryLevel(context)
+                            if (!isCharging(context) && level in 0 until HomeViewModel.LOW_BATTERY) lowBattery = level else proceedStart()
                         }, Modifier.weight(1f), leadingIcon = GoyoIcon.PLAY)
                         SecondaryButton(stringResource(R.string.home_test), onSoundCheck, height = 60.dp)
                     }
@@ -239,9 +246,11 @@ fun HomeScreen(
 
             val list = nights
             if (list != null) {
-                Text(stringResource(R.string.home_last_night), style = type.section, color = GoyoColor.Text)
-                Spacer(Modifier.height(16.dp))
                 val last = list.firstOrNull()
+                // 가장 최근 기록이 어젯밤 것이 아니면(며칠 쉬었으면) "최근 기록"
+                val isLastNight = last == null || last.date == today.minusDays(1) || last.date == today
+                Text(stringResource(if (isLastNight) R.string.home_last_night else R.string.home_recent), style = type.section, color = GoyoColor.Text)
+                Spacer(Modifier.height(16.dp))
                 if (last == null) {
                     EmptyLastNight()
                     Spacer(Modifier.height(32.dp))
@@ -259,6 +268,16 @@ fun HomeScreen(
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
+    lowBattery?.let { level ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { lowBattery = null },
+            confirmButton = { androidx.compose.material3.TextButton({ lowBattery = null; proceedStart() }) { Text(stringResource(R.string.battery_low_start), color = GoyoColor.Text2) } },
+            dismissButton = { androidx.compose.material3.TextButton({ lowBattery = null }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Accent) } },
+            title = { Text(stringResource(R.string.battery_low_title, level), style = type.section, color = GoyoColor.Text) },
+            text = { Text(stringResource(R.string.battery_low_text), style = type.body, color = GoyoColor.Text2) },
+            containerColor = GoyoColor.Surface,
+        )
     }
     confirmEarly?.let { wait ->
         EarlyStartDialog(
@@ -431,6 +450,10 @@ private fun WeekChart(days: List<WeekDay>, tonight: TonightState? = null) {
 }
 
 private fun isCharging(context: Context): Boolean = context.getSystemService(BatteryManager::class.java).isCharging
+
+/** 배터리 %(모르면 -1) */
+private fun batteryLevel(context: Context): Int =
+    context.getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 } ?: -1
 
 /** 취침~기상 사이인지(자정 넘김 포함) */
 fun isWithin(now: LocalTime, bed: LocalTime, wake: LocalTime): Boolean =

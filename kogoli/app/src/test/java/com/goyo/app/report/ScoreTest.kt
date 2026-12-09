@@ -20,10 +20,13 @@ class ScoreTest {
         assertEquals(100, Score.compute(420.0, 0, 0, 0))
     }
 
+    // 코골이가 많아도 완만하게 줄고 쉽게 0점이 되지 않음(밤의 1/3을 중간 세기로 → 27점)
     @Test
-    fun `가중 비율이 0점6 이상이면 0점`() {
-        assertEquals(0, Score.compute(100.0, 0, 0, 20)) // 60/100 = 0.6
-        assertEquals(0, Score.compute(100.0, 0, 0, 100))
+    fun gentleCurve() {
+        assertEquals(31, Score.compute(100.0, 0, 0, 20)) // 가중 비율 0.6
+        assertEquals(27, Score.compute(536.0, 0, 181, 0)) // 181분 × 2 / 536 = 0.68
+        assertEquals(0, Score.compute(100.0, 0, 0, 100)) // 밤 내내 큰 코골이(가중 비율 3)
+        assertTrue(Score.compute(100.0, 0, 0, 10)!! > Score.compute(100.0, 0, 0, 20)!!)
     }
 
     @Test

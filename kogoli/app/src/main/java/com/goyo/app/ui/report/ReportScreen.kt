@@ -185,7 +185,10 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
                     )
                     Divider()
                 }
-                Text(stringResource(R.string.report_reps_hint), style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 10.dp))
+                // 소리가 언제 지워지는지 미리 알려 줌(나중에 열었을 때 갑자기 없어진 것처럼 보이지 않게)
+                u.keepUntil?.let {
+                    Text(stringResource(R.string.report_keep_until, Labels.dateShort(it)), style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 4.dp))
+                }
             }
             if (u.playableClips.isNotEmpty()) {
                 // 모든 소리를 듣고 코골이 맞음/아님 표시(라벨 → 학습 데이터)
@@ -516,11 +519,20 @@ private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () 
         Column(Modifier.weight(1f)) {
             Text(Formats.clock(rep.event.startAt), style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.8f), color = GoyoColor.Accent)
             Text(
-                (if (clip != null) "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, rep.event.intensity)} · ${Labels.clipLength(clip.durationMs)}" else "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, rep.event.intensity)} · ${noClipReason(rep)}") +
+                (if (clip != null) "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, rep.event.intensity)} · ${Labels.clipLengthText(androidx.compose.ui.platform.LocalContext.current, clip.durationMs)}" else "${Labels.intensity(androidx.compose.ui.platform.LocalContext.current, rep.event.intensity)} · ${noClipReason(rep)}") +
                     if (rep.event.userLabel == com.goyo.app.data.SnoreLabel.SNORE) stringResource(R.string.report_marked_snore) else "",
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )
+            // 길게 누르기만으로는 못 찾아서 눈에 보이게
+            if (rep.event.userLabel != com.goyo.app.data.SnoreLabel.SNORE) {
+                Text(
+                    stringResource(R.string.report_not_snore_q),
+                    style = type.caption.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                    color = GoyoColor.Text2,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onLongPress).padding(top = 6.dp, bottom = 6.dp, end = 12.dp),
+                )
+            }
         }
         if (clip != null) PlayButton(playing, onPlay, if (playing) stringResource(R.string.pause) else stringResource(R.string.play_sound, Formats.clock(rep.event.startAt)))
     }

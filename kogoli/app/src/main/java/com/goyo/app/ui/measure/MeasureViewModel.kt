@@ -15,4 +15,7 @@ class MeasureViewModel @Inject constructor(
 ) : ViewModel() {
     val status: StateFlow<MeasureStatus> = statusHolder.status
     fun stop() = controller.stop()
+
+    /** 대기 중에 지금부터 기록 시작(취침 시각보다 일찍 잠들 때) */
+    fun measureNow() = controller.measureNow()
 }

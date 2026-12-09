@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity(), RootHost {
         ACTION_OPEN_REPORT -> intent.getLongExtra(EXTRA_SESSION_ID, 0).takeIf { it != 0L }?.let { LaunchAction.OpenReport(it) }
         ACTION_OPEN_MEASURE -> LaunchAction.OpenMeasure
         ACTION_OPEN_HOME -> LaunchAction.OpenHome
+        ACTION_CONFIRM_STOP -> LaunchAction.ConfirmStop
         else -> null
     }
 
@@ -105,6 +106,8 @@ class MainActivity : ComponentActivity(), RootHost {
 
     override fun loadExitAd(onLoaded: (com.google.android.gms.ads.nativead.NativeAd) -> Unit) = ads.loadNative(onLoaded)
 
+    override fun stopMeasuring() = controller.stop()
+
     override fun measuringNow(): Boolean = statusHolder.status.value.phase.isRunning
 
     override fun resume(action: LaunchAction.Restart): Boolean = controller.resume(
@@ -117,6 +120,7 @@ class MainActivity : ComponentActivity(), RootHost {
     companion object {
         const val ACTION_START_TONIGHT = "com.goyo.app.action.START_TONIGHT"
         const val ACTION_RESTART = "com.goyo.app.action.RESTART"
+        const val ACTION_CONFIRM_STOP = "com.goyo.app.action.CONFIRM_STOP"
         const val ACTION_OPEN_REPORT = "com.goyo.app.action.OPEN_REPORT"
         const val ACTION_OPEN_MEASURE = "com.goyo.app.action.OPEN_MEASURE"
         const val ACTION_OPEN_HOME = "com.goyo.app.action.OPEN_HOME"

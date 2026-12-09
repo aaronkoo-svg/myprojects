@@ -10,11 +10,15 @@ object ScoreConfig {
     const val WEIGHT_LOW = 1
     const val WEIGHT_MID = 2
     const val WEIGHT_HIGH = 3
-    /** 가중 비율이 이 값이면 0점 */
-    const val ZERO_AT_RATIO = 0.6
+    /**
+     * 점수 곡선의 기울기: 점수 = 100 × e^(−K × 가중 비율).
+     * 예전 직선식(가중 비율 0.6에서 0점)은 코골이가 밤의 1/3쯤이면 0점이 돼 너무 가혹했음.
+     * 72점 예시(가중 비율 0.169)는 그대로 나오게 K = 1.94
+     */
+    const val CURVE_K = 1.94
     /** 기준 분이 이보다 짧으면 점수 대신 "측정 시간이 짧아요" */
     const val MIN_BASE_MINUTES = 60.0
-    /** 커버 그림: 80 이상 달, 50~79 구름, 49 이하 구름+번개 */
+    /** 커버 그림: 80 이상 달, 50~79 구름, 49 이하 구름+번개(35·20 기준으로 1~3개) */
     const val MOON_FROM = 80
     const val CLOUD_FROM = 50
 }
@@ -22,13 +26,14 @@ object ScoreConfig {
 object Score {
     /**
      * 가중 분 = 약×1 + 중×2 + 강×3, 가중 비율 = 가중 분 ÷ 기준 분,
-     * 점수 = round(100 × (1 − min(1, 가중 비율 ÷ 0.6))). 기준 분 60분 미만이면 null
+     * 점수 = round(100 × e^(−1.94 × 가중 비율)). 기준 분 60분 미만이면 null.
+     * 코골이가 늘수록 점수가 완만하게 줄고 0점에는 거의 닿지 않음
      */
     fun compute(baseMinutes: Double, low: Int, mid: Int, high: Int): Int? {
         if (baseMinutes < ScoreConfig.MIN_BASE_MINUTES) return null
         val weighted = low * ScoreConfig.WEIGHT_LOW + mid * ScoreConfig.WEIGHT_MID + high * ScoreConfig.WEIGHT_HIGH
         val ratio = weighted / baseMinutes
-        return (100 * (1 - minOf(1.0, ratio / ScoreConfig.ZERO_AT_RATIO))).roundToInt()
+        return (100 * kotlin.math.exp(-ScoreConfig.CURVE_K * ratio)).roundToInt()
     }
 }
 

@@ -57,6 +57,9 @@ class HomeViewModel @Inject constructor(
         /** 측정 시작까지 이보다 많이 남았으면 켜기 전에 한 번 묻습니다(마이크를 오래 켜 두게 되니까) */
         const val CONFIRM_IF_WAIT_MIN = 120L
 
+        /** 충전 중이 아니고 배터리가 이보다 낮으면 측정 시작 전에 알림(%) */
+        const val LOW_BATTERY = 30
+
         /** 지금 켜면 측정 시작(정한 시간부터: 취침 시각)까지 남은 분. 측정 시간 안이면 0 */
         fun minutesUntilBed(now: java.time.LocalTime, bed: java.time.LocalTime, wake: java.time.LocalTime): Long {
             if (com.goyo.app.ui.home.isWithin(now, bed, wake)) return 0

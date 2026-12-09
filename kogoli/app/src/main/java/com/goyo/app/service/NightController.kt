@@ -47,4 +47,7 @@ class NightController @Inject constructor(
     }
 
     fun stop() = RecordingService.stop(context)
+
+    /** 대기 중(정한 시간 방식)이면 지금부터 측정 */
+    fun measureNow() = RecordingService.measureNow(context)
 }

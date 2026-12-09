@@ -37,6 +37,8 @@ data class ReportUi(
     val playableClips: List<ClipEntity>,
     val tags: List<String>,
     val selectedTags: Set<String>,
+    /** 이 밤 소리가 지워지는 날(보관 기간). 소리가 없거나 보관 안 함이면 null */
+    val keepUntil: java.time.LocalDate? = null,
 )
 
 @HiltViewModel
@@ -85,8 +87,9 @@ class ReportViewModel @Inject constructor(
     val ui: StateFlow<ReportUi?> = combine(
         repository.detail(sessionId),
         repository.finished(60),
-        settings.settings.map { it.customTags },
-    ) { detail, all, custom ->
+        settings.settings,
+    ) { detail, all, s ->
+        val custom = s.customTags
         detail ?: return@combine null
         val night = NightRepository.toNight(detail)
         val previous = all.map { NightRepository.toNight(it) }
@@ -110,6 +113,11 @@ class ReportViewModel @Inject constructor(
             playableClips = playable,
             tags = (Labels.defaultTags(context) + custom.sorted()).distinct(),
             selectedTags = detail.tags.map { it.tag }.toSet(),
+            // 클립은 만든 때부터 보관 기간이 지나면 앱을 열 때 지워짐: 가장 먼저 지워질 날
+            keepUntil = playable.minOfOrNull { it.createdAt }?.takeIf { s.retentionDays > 0 }?.let {
+                java.time.Instant.ofEpochMilli(it + java.util.concurrent.TimeUnit.DAYS.toMillis(s.retentionDays.toLong()))
+                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

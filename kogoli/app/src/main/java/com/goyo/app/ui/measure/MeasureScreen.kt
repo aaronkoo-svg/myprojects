@@ -94,6 +94,7 @@ fun MeasureScreen(
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showInfo by remember { mutableStateOf(false) }
+    var confirmShortStop by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
@@ -158,7 +159,16 @@ fun MeasureScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
                 Spacer(Modifier.width(12.dp))
-                Text(if (measuring) stringResource(R.string.measure_on) else stringResource(R.string.measure_waiting), style = type.section, color = accent)
+                Text(
+                    when {
+                        measuring -> stringResource(R.string.measure_on)
+                        // 대기 중이면 왜 아직 기록 안 하는지(언제부터인지) 같이
+                        status.mode == MeasureMode.SCHEDULED -> stringResource(R.string.measure_waiting_from, Formats.clock(status.bedAt))
+                        else -> stringResource(R.string.measure_waiting)
+                    },
+                    style = type.section,
+                    color = accent,
+                )
             }
             Spacer(Modifier.height(40.dp))
             ClockRing(
@@ -167,7 +177,7 @@ fun MeasureScreen(
                 caption = when {
                     measuring -> stringResource(R.string.measure_wake, Formats.clock(status.wakeAt))
                     status.mode == MeasureMode.ON_SNORE -> stringResource(R.string.measure_on_snore)
-                    else -> stringResource(R.string.measure_from, Formats.clock(status.bedAt))
+                    else -> stringResource(R.string.measure_wake, Formats.clock(status.wakeAt))
                 },
                 measuring = measuring,
             )
@@ -197,9 +207,20 @@ fun MeasureScreen(
                     color = GoyoColor.Text2,
                     textAlign = TextAlign.Center,
                 )
+                // 정한 시간 방식: 취침 시각보다 일찍 잠들면 그 사이 코골이가 빠지니 지금부터 기록할 수 있게
+                if (status.mode == MeasureMode.SCHEDULED) {
+                    Spacer(Modifier.height(20.dp))
+                    com.goyo.app.ui.components.SecondaryButton(stringResource(R.string.measure_now_btn), vm::measureNow)
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.measure_now_hint), style = type.caption, color = GoyoColor.Text2)
+                }
             }
             Spacer(Modifier.weight(1f))
-            HoldToStop(measuring, onStop = vm::stop)
+            HoldToStop(measuring, onStop = {
+                // 1시간이 안 됐으면 끄기 전에 기록이 안 남는다고 묻기(끈 뒤에 알리면 늦음)
+                val measured = now - (status.measureStartedAt ?: now)
+                if (measuring && measured < 60 * 60_000L) confirmShortStop = true else vm.stop()
+            })
             Spacer(Modifier.height(10.dp))
             Text(
                 if (measuring) stringResource(R.string.measure_hold_dim) else stringResource(R.string.measure_hold),
@@ -209,6 +230,17 @@ fun MeasureScreen(
             Spacer(Modifier.height(16.dp))
         }
         if (dimmed) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
+    }
+
+    if (confirmShortStop) {
+        AlertDialog(
+            onDismissRequest = { confirmShortStop = false },
+            confirmButton = { TextButton({ confirmShortStop = false; vm.stop() }) { Text(stringResource(R.string.stop_short_ok), color = GoyoColor.Text2) } },
+            dismissButton = { TextButton({ confirmShortStop = false }) { Text(stringResource(R.string.stop_short_keep), color = GoyoColor.Accent) } },
+            title = { Text(stringResource(R.string.stop_short_title), style = type.section, color = GoyoColor.Text) },
+            text = { Text(stringResource(R.string.stop_short_text), style = type.body, color = GoyoColor.Text2) },
+            containerColor = GoyoColor.Surface,
+        )
     }
 
     if (showInfo) {

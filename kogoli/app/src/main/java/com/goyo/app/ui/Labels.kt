@@ -72,6 +72,12 @@ object Labels {
         else c.resources.getQuantityString(R.plurals.minutes_only, m.toInt(), m.toInt())
     }
 
+    /** 10초 / 1:20 */
+    fun clipLengthText(c: Context, ms: Long): String {
+        val s = (ms / 1000).coerceAtLeast(0).toInt()
+        return if (s < 60) c.resources.getQuantityString(R.plurals.seconds_count, s, s) else clipLength(ms)
+    }
+
     /** 0:10 */
     fun clipLength(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)

@@ -67,7 +67,7 @@ object NightNotifications {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp(context, MainActivity.ACTION_OPEN_MEASURE))
-            .addAction(0, context.getString(R.string.notif_action_stop), RecordingService.stopIntent(context))
+            .addAction(0, context.getString(R.string.notif_action_stop), openApp(context, MainActivity.ACTION_CONFIRM_STOP))
         if (measuring) {
             // Android 16 이상: Live Update. 상태표시줄 칩 "측정 중 1:12"
             b.setRequestPromotedOngoing(true)

@@ -101,7 +101,7 @@
     <string name="home_measure_time">Measuring time</string>
     <string name="home_reminder_off">Reminder off · Start it yourself</string>
     <string name="home_notif_off">Notifications off · Tap to turn on</string>
-    <string name="home_reminder_on">%1$s around %2$s · Tap to start</string>
+    <string name="home_reminder_on">Reminder %1$s around %2$s</string>
     <string name="home_change">Change</string>
     <string name="home_open_measure">Open measuring screen</string>
     <string name="home_keeps_recording">Keeps recording with the screen off</string>
@@ -143,8 +143,8 @@
     <string name="report_no_clip_near">No saved sounds near here</string>
     <string name="report_snoring">Snoring</string>
     <string name="unit_min">min</string>
-    <string name="report_ratio">Of the night</string>
-    <string name="report_loudest">Loudest</string>
+    <string name="report_ratio">Snoring share</string>
+    <string name="report_loudest">Loudest at</string>
     <string name="report_whole_night">Whole night</string>
     <string name="report_tap_to_listen">Tap or drag to listen</string>
     <string name="report_measured">Measured</string>
@@ -170,10 +170,10 @@
     <string name="report_short_title">Too short to score</string>
     <string name="report_short_text">Measure for at least 1 hour to get a score</string>
     <string name="report_quiet_night">It was a quiet night</string>
-    <string name="report_better_yesterday">%1$d points quieter than yesterday</string>
-    <string name="report_better_last">%1$d points quieter than last time</string>
-    <string name="report_worse_yesterday">%1$d points less quiet than yesterday</string>
-    <string name="report_worse_last">%1$d points less quiet than last time</string>
+    <string name="report_better_yesterday">%1$d points higher than yesterday</string>
+    <string name="report_better_last">%1$d points higher than last time</string>
+    <string name="report_worse_yesterday">%1$d points lower than yesterday</string>
+    <string name="report_worse_last">%1$d points lower than last time</string>
     <string name="report_same_yesterday">Same score as yesterday</string>
     <string name="report_same_last">Same score as last time</string>
     <string name="report_score_hint">Closer to 100 means a quieter night</string>
@@ -324,4 +324,23 @@
     <string name="exit_title">Exit Goyo?</string>
     <string name="exit_measuring">Measuring will continue</string>
     <string name="exit_ok">Exit</string>
+    <string name="home_recent">Latest record</string>
+    <plurals name="seconds_count">
+        <item quantity="one">%1$d sec</item>
+        <item quantity="other">%1$d sec</item>
+    </plurals>
+    <string name="measure_waiting_from">Waiting · Starts at %1$s</string>
+    <string name="measure_now_btn">Start recording now</string>
+    <string name="measure_now_hint">Going to sleep early? Tap this</string>
+    <string name="stop_short_title">Stopping now won\'t save tonight</string>
+    <string name="stop_short_text">Nights shorter than 1 hour aren\'t saved. Stop measuring now?</string>
+    <string name="stop_short_ok">Stop</string>
+    <string name="stop_short_keep">Keep measuring</string>
+    <string name="report_keep_until">Sounds are kept until %1$s</string>
+    <string name="report_not_snore_q">Not snoring?</string>
+    <string name="stop_confirm_title">Pause measuring?</string>
+    <string name="stop_confirm_text">Nothing is recorded while paused.</string>
+    <string name="battery_low_title">Battery is at %1$d%%</string>
+    <string name="battery_low_text">It may run out overnight. Please plug in your phone.</string>
+    <string name="battery_low_start">Start anyway</string>
 </resources>
