@@ -249,8 +249,7 @@ fun GoyoRoot(
 private fun NavHostController.navigateSingle(route: String) = navigate(route) { launchSingleTop = true }
 
 /**
- * 측정이 끝나거나 화면을 닫고 홈으로 돌아갈 때. 탭 이동(navigateTab)은 상태를 저장·복원해서
- * 측정 화면이 다시 복원될 수 있으므로 쓰지 않습니다. 홈이 스택에 있으면 그 위를 모두 걷어 냅니다.
+ * 측정이 끝나거나 화면을 닫고 홈으로 돌아갈 때. 홈이 스택에 있으면 그 위를 모두 걷어 냅니다.
  */
 internal fun NavHostController.goHome() {
     if (!popBackStack(Routes.TONIGHT, inclusive = false)) {
@@ -258,10 +257,15 @@ internal fun NavHostController.goHome() {
     }
 }
 
-internal fun NavHostController.navigateTab(route: String) = navigate(route) {
-    popUpTo(Routes.TONIGHT) { saveState = true }
-    launchSingleTop = true
-    restoreState = true
+/** 탭을 누르면 늘 그 탭의 첫 화면으로(기록에서 상세 리포트를 보던 중이어도 기록 목록으로) */
+internal fun NavHostController.navigateTab(route: String) {
+    if (currentDestination?.route == route) return
+    if (!popBackStack(route, inclusive = false)) {
+        navigate(route) {
+            popUpTo(Routes.TONIGHT)
+            launchSingleTop = true
+        }
+    }
 }
 
 /** 재생 중 미니 플레이어(라벤더). 하단 탭 위. 이전·다음으로 그 밤의 소리를 시각 순으로 오갑니다 */
