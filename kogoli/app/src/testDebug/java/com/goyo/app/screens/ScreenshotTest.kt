@@ -383,14 +383,14 @@ class ScreenshotTest {
 
     /** 점수별 커버 그림: 80 이상 달, 50~79 구름, 49 이하 구름+번개 */
     @Test
-    @Config(qualifiers = "ko-w390dp-h260dp-xhdpi")
+    @Config(qualifiers = "ko-w390dp-h380dp-xhdpi")
     fun coverStages() = shoot("cover-stages") {
         val type = com.goyo.app.ui.theme.LocalGoyoType.current
         androidx.compose.foundation.layout.Column(
             androidx.compose.ui.Modifier.fillMaxSize().background(com.goyo.app.ui.theme.GoyoColor.Black).padding(16.dp),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
         ) {
-            for (row in listOf(listOf(100, 80, 79, 50), listOf(49, 30, 10, 0))) {
+            for (row in listOf(listOf(100, 80, 79, 50), listOf(49, 35, 34, 20), listOf(19, 10, 0))) {
                 androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
                     for (sc in row) {
                         androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {

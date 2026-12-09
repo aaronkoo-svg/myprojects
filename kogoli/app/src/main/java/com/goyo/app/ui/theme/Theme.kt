@@ -38,11 +38,14 @@ object SnoreOpacity {
 }
 
 /** 점수 구간별 커버 그림 */
-enum class NightArt { MOON, CLOUD, STORM }
+/** 커버 그림: 달 / 구름 / 구름+번개 1·2·3개(점수가 낮을수록 번개가 많음) */
+enum class NightArt { MOON, CLOUD, STORM, STORM2, STORM3 }
 fun nightArtFor(score: Int): NightArt = when {
     score >= 80 -> NightArt.MOON
     score >= 50 -> NightArt.CLOUD
-    else -> NightArt.STORM
+    score >= 35 -> NightArt.STORM
+    score >= 20 -> NightArt.STORM2
+    else -> NightArt.STORM3
 }
 
 // ---- Type -----------------------------------------------------------------

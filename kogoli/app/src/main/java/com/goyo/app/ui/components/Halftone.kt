@@ -16,13 +16,15 @@ import com.goyo.app.ui.theme.GoyoColor
 import com.goyo.app.ui.theme.NightArt
 import kotlin.math.hypot
 
-/** 망점 그림 종류: 원(달), 구름, 구름+번개 */
-enum class ArtShape { DISC, CLOUD, STORM }
+/** 망점 그림 종류: 원(달), 구름, 구름+번개 1·2·3개 */
+enum class ArtShape(val bolts: Int = 0) { DISC, CLOUD, STORM(1), STORM2(2), STORM3(3) }
 
 fun NightArt.toShape(): ArtShape = when (this) {
     NightArt.MOON -> ArtShape.DISC
     NightArt.CLOUD -> ArtShape.CLOUD
     NightArt.STORM -> ArtShape.STORM
+    NightArt.STORM2 -> ArtShape.STORM2
+    NightArt.STORM3 -> ArtShape.STORM3
 }
 
 /**
@@ -37,7 +39,8 @@ fun HalftoneArt(shape: ArtShape, modifier: Modifier = Modifier, dotColor: Color 
 fun DrawScope.drawHalftone(shape: ArtShape, bounds: Rect, dotColor: Color = GoyoColor.Accent) {
     val body = when (shape) {
         ArtShape.DISC -> Path().apply { addOval(bounds) }
-        ArtShape.CLOUD, ArtShape.STORM -> cloudPath(if (shape == ArtShape.STORM) bounds.copy(bottom = bounds.top + bounds.height * 0.72f) else bounds)
+        ArtShape.CLOUD -> cloudPath(bounds)
+        else -> cloudPath(bounds.copy(bottom = bounds.top + bounds.height * 0.72f))
     }
     val b = body.getBounds()
     drawPath(body, GoyoColor.Black)
@@ -60,7 +63,14 @@ fun DrawScope.drawHalftone(shape: ArtShape, bounds: Rect, dotColor: Color = Goyo
             y += spacing
         }
     }
-    if (shape == ArtShape.STORM) drawPath(boltPath(bounds), GoyoColor.Black)
+    // 번개: 1개는 가운데, 2개는 양옆, 3개는 가운데+양옆(옆은 조금 작게)
+    val bolts = when (shape.bolts) {
+        1 -> listOf(0f to 1f)
+        2 -> listOf(-0.17f to 0.88f, 0.17f to 0.88f)
+        3 -> listOf(-0.3f to 0.75f, 0f to 0.95f, 0.3f to 0.75f)
+        else -> emptyList()
+    }
+    bolts.forEach { (dx, scale) -> drawPath(boltPath(bounds, dx, scale), GoyoColor.Black) }
 }
 
 private fun cloudPath(r: Rect): Path {
@@ -79,8 +89,14 @@ private fun cloudPath(r: Rect): Path {
     return Path.combine(PathOperation.Union, c, base)
 }
 
-private fun boltPath(r: Rect): Path {
-    fun p(x: Float, y: Float) = Offset(r.left + x * r.width, r.top + y * r.height)
+/** 번개 하나. [dx]: 가로로 옮김(그림 너비 비율), [scale]: 크기(위쪽 끝 기준) */
+private fun boltPath(r: Rect, dx: Float = 0f, scale: Float = 1f): Path {
+    val cx = 0.53f
+    val top = 0.58f
+    fun p(x: Float, y: Float) = Offset(
+        r.left + (cx + dx + (x - cx) * scale) * r.width,
+        r.top + (top + (y - top) * scale) * r.height,
+    )
     return Path().apply {
         val pts = listOf(p(0.56f, 0.58f), p(0.40f, 0.80f), p(0.51f, 0.80f), p(0.42f, 1.0f), p(0.66f, 0.72f), p(0.55f, 0.72f), p(0.64f, 0.58f))
         moveTo(pts[0].x, pts[0].y)
