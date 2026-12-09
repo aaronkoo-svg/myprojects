@@ -217,7 +217,7 @@
     <string name="intro_body">Put your phone by your bed\nand it records only snoring</string>
     <string name="intro_sub">See your score and sounds in the morning</string>
     <string name="intro_start">Get started</string>
-    <string name="perm_title">Just two\npermissions</string>
+    <string name="perm_title">Just three\npermissions</string>
     <string name="perm_mic">Microphone</string>
     <string name="perm_mic_body">Used only to hear snoring. Sound is analyzed on this phone and never sent to a server.</string>
     <string name="perm_notif">Notifications</string>
@@ -345,4 +345,6 @@
     <string name="battery_low_start">Start anyway</string>
     <string name="history_compare_same">%1$s: avg %2$d · Other nights: %3$d · No big difference</string>
     <string name="home_battery_hint">Reminders may be late · Remove battery limits</string>
+    <string name="perm_battery">Battery</string>
+    <string name="perm_battery_body">Keeps overnight measuring running and bedtime reminders on time. Barely affects battery.</string>
 </resources>

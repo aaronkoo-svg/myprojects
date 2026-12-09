@@ -105,7 +105,7 @@ fun HomeScreen(
     var batteryLimited by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         charging = isCharging(context)
-        batteryLimited = !context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+        batteryLimited = com.goyo.app.util.BatteryLimits.isLimited(context)
         hasMic = vm.hasMic()
         notificationsOn = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
@@ -191,25 +191,21 @@ fun HomeScreen(
                             )
                         } else {
                             Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
-                            if (batteryLimited && s.repeatDays.isNotEmpty()) {
-                                // 누르면 고요 앱 정보(배터리 → 제한 없음)
-                                Text(
-                                    stringResource(R.string.home_battery_hint) + " ›",
-                                    style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
-                                    color = GoyoColor.Black,
-                                    modifier = Modifier
-                                        .clickable(role = Role.Button) {
-                                            context.startActivity(
-                                                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                                    .setData(android.net.Uri.fromParts("package", context.packageName, null)),
-                                            )
-                                        }
-                                        .padding(vertical = 10.dp),
-                                )
-                            }
                         }
                     }
                     SmallPill(stringResource(R.string.home_change), onChangeSetup)
+                }
+                // 배터리 제한 안내는 [바꾸기] 줄 아래에 따로(버튼이 밀려 내려가지 않게)
+                if (batteryLimited && s.repeatDays.isNotEmpty()) {
+                    // 누르면 고요 앱 정보(배터리 → 제한 없음)
+                    Text(
+                        stringResource(R.string.home_battery_hint) + " ›",
+                        style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                        color = GoyoColor.Black,
+                        modifier = Modifier
+                            .clickable(role = Role.Button) { com.goyo.app.util.BatteryLimits.open(context) }
+                            .padding(vertical = 10.dp),
+                    )
                 }
             }
         }

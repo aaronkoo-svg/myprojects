@@ -164,8 +164,17 @@ private fun PermissionStep(onNext: () -> Unit) {
     val type = LocalGoyoType.current
     val context = LocalContext.current
     var denied by remember { mutableStateOf(false) }
+    // 3. 배터리 제한 풀기(시스템 창). 거절해도 다음으로
+    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onNext() }
+    fun askBatteryThenNext() {
+        if (com.goyo.app.util.BatteryLimits.isLimited(context)) {
+            runCatching { battery.launch(com.goyo.app.util.BatteryLimits.requestIntent(context)) }.onFailure { onNext() }
+        } else {
+            onNext()
+        }
+    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result[Manifest.permission.RECORD_AUDIO] == true) onNext() else denied = true
+        if (result[Manifest.permission.RECORD_AUDIO] == true) askBatteryThenNext() else denied = true
     }
     val perms = buildList {
         add(Manifest.permission.RECORD_AUDIO)
@@ -183,6 +192,8 @@ private fun PermissionStep(onNext: () -> Unit) {
             NumberedRow(1, stringResource(R.string.perm_mic), stringResource(R.string.perm_mic_body))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
             NumberedRow(2, stringResource(R.string.perm_notif), stringResource(R.string.perm_notif_body))
+            Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
+            NumberedRow(3, stringResource(R.string.perm_battery), stringResource(R.string.perm_battery_body))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
             Spacer(Modifier.height(24.dp))
             Text(
@@ -204,7 +215,7 @@ private fun PermissionStep(onNext: () -> Unit) {
         } else {
             PrimaryButton(stringResource(R.string.perm_allow), {
                 val missing = perms.filter { ContextCompat.checkSelfPermission(context, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-                if (missing.isEmpty()) onNext() else launcher.launch(missing.toTypedArray())
+                if (missing.isEmpty()) askBatteryThenNext() else launcher.launch(missing.toTypedArray())
             })
         }
         Spacer(Modifier.height(16.dp))
