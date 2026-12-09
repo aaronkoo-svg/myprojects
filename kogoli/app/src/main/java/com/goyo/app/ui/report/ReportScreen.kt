@@ -533,7 +533,8 @@ private fun InterruptedHeader(night: Night, onBack: () -> Unit) {
     Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = ScreenPadding)) {
         Spacer(Modifier.height(8.dp))
         IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
-        Spacer(Modifier.height(16.dp))
+        // 측정 테스트 화면과 같은 만큼(28dp) 내림
+        Spacer(Modifier.height(44.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(112.dp).clip(RoundedCornerShape(14.dp)).background(GoyoColor.Accent)) {
                 Canvas(Modifier.fillMaxSize()) {
