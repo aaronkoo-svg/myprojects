@@ -381,6 +381,28 @@ class ScreenshotTest {
         }
     }
 
+    /** 점수별 커버 그림: 80 이상 달, 50~79 구름, 49 이하 구름+번개 */
+    @Test
+    @Config(qualifiers = "ko-w390dp-h260dp-xhdpi")
+    fun coverStages() = shoot("cover-stages") {
+        val type = com.goyo.app.ui.theme.LocalGoyoType.current
+        androidx.compose.foundation.layout.Column(
+            androidx.compose.ui.Modifier.fillMaxSize().background(com.goyo.app.ui.theme.GoyoColor.Black).padding(16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp),
+        ) {
+            for (row in listOf(listOf(100, 80, 79, 50), listOf(49, 30, 10, 0))) {
+                androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
+                    for (sc in row) {
+                        androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
+                            com.goyo.app.ui.components.SmallCover(sc, size = 76.dp)
+                            androidx.compose.material3.Text("${sc}점", style = type.bodySmall, color = com.goyo.app.ui.theme.GoyoColor.Text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {
