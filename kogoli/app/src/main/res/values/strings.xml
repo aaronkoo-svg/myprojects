@@ -260,7 +260,7 @@
     <plurals name="count_times">
         <item quantity="other">%1$d번</item>
     </plurals>
-    <string name="sound_check_title">소리 확인</string>
+    <string name="sound_check_title">측정 테스트</string>
     <string name="sound_check_body">폰을 잘 때 둘 자리에 놓고 코골이 소리를 내 보세요. 듣기만 하고 저장하지 않아요.</string>
     <string name="sound_check_busy">지금은 밤 측정 중이라 소리 확인을 쓸 수 없어요</string>
     <string name="sound_check_mic">마이크를 허용하면 바로 들어볼 수 있어요</string>
@@ -317,4 +317,7 @@
     <plurals name="history_range_days">
         <item quantity="other">%1$d일</item>
     </plurals>
+    <string name="exit_title">앱을 종료할까요?</string>
+    <string name="exit_measuring">측정은 계속돼요</string>
+    <string name="exit_ok">종료</string>
 </resources>

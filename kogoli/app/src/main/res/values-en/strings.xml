@@ -263,7 +263,7 @@
         <item quantity="one">%1$d time</item>
         <item quantity="other">%1$d times</item>
     </plurals>
-    <string name="sound_check_title">Sound check</string>
+    <string name="sound_check_title">Test</string>
     <string name="sound_check_body">Put your phone where it will be at night and make a snoring sound. It only listens and saves nothing.</string>
     <string name="sound_check_busy">Sound check isn\'t available while measuring tonight</string>
     <string name="sound_check_mic">Allow the microphone to try it right away</string>
@@ -321,4 +321,7 @@
         <item quantity="one">%1$dD</item>
         <item quantity="other">%1$dD</item>
     </plurals>
+    <string name="exit_title">Exit Goyo?</string>
+    <string name="exit_measuring">Measuring will continue</string>
+    <string name="exit_ok">Exit</string>
 </resources>

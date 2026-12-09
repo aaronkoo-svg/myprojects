@@ -91,6 +91,11 @@ object Routes {
 interface RootHost {
     suspend fun onboardingDone(): Boolean
     fun resume(action: LaunchAction.Restart): Boolean
+    /** 종료 확인 창 광고: 광고 제거를 안 샀고 낮일 때만(밤에는 [측정 시작] 말고 광고 없음) */
+    suspend fun canShowExitAd(): Boolean
+    fun loadExitAd(onLoaded: (com.google.android.gms.ads.nativead.NativeAd) -> Unit)
+    /** 지금 측정이 켜져 있는지(종료 창 안내) */
+    fun measuringNow(): Boolean
 }
 
 @Composable
@@ -108,6 +113,10 @@ fun GoyoRoot(
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     var ready by remember { mutableStateOf(false) }
+    var confirmExit by remember { mutableStateOf(false) }
+    // 홈에서 뒤로: 바로 닫지 않고 "앱을 종료할까요?"(광고 카드 하나)
+    androidx.activity.compose.BackHandler(enabled = ready && route == Routes.TONIGHT) { confirmExit = true }
+    if (confirmExit) ExitDialog(host, onDismiss = { confirmExit = false })
 
     // 스플래시 → 온보딩 또는 홈
     LaunchedEffect(Unit) {
@@ -151,7 +160,8 @@ fun GoyoRoot(
                 Column {
                     if (player.active) MiniPlayer(player, onPlayerToggle, onPlayerPrevious, onPlayerNext, onPlayerClose)
                     BottomTabs(if (route == Routes.REPORT || route == Routes.SOUNDS) null else tab) { t ->
-                        nav.navigateTab(
+                        // 오늘 밤 탭은 늘 오늘 밤 첫 화면으로(어젯밤 리포트를 보던 중이어도)
+                        if (t == Tab.TONIGHT) nav.goHome() else nav.navigateTab(
                             when (t) {
                                 Tab.TONIGHT -> Routes.TONIGHT
                                 Tab.HISTORY -> Routes.HISTORY
@@ -264,4 +274,39 @@ fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onPrevious: () -> Unit,
             Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).height(3.dp).background(GoyoColor.Black))
         }
     }
+}
+
+/** 홈에서 뒤로 눌렀을 때 종료 확인. 낮이고 광고 제거를 안 샀으면 광고 카드 하나 */
+@Composable
+private fun ExitDialog(host: RootHost, onDismiss: () -> Unit) {
+    val type = com.goyo.app.ui.theme.LocalGoyoType.current
+    val activity = androidx.activity.compose.LocalActivity.current
+    var showAd by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { showAd = host.canShowExitAd() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            androidx.compose.material3.TextButton({ onDismiss(); activity?.finish() }) {
+                Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.exit_ok), color = com.goyo.app.ui.theme.GoyoColor.Accent)
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onDismiss) {
+                Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.common_cancel), color = com.goyo.app.ui.theme.GoyoColor.Text2)
+            }
+        },
+        title = { Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.exit_title), style = type.section, color = com.goyo.app.ui.theme.GoyoColor.Text) },
+        text = {
+            androidx.compose.foundation.layout.Column {
+                if (host.measuringNow()) {
+                    Text(androidx.compose.ui.res.stringResource(com.goyo.app.R.string.exit_measuring), style = type.body, color = com.goyo.app.ui.theme.GoyoColor.Text2)
+                }
+                if (showAd) {
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+                    com.goyo.app.ui.report.NativeAdCard(host::loadExitAd)
+                }
+            }
+        },
+        containerColor = com.goyo.app.ui.theme.GoyoColor.Surface,
+    )
 }

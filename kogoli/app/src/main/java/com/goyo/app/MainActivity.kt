@@ -1,5 +1,6 @@
 package com.goyo.app
 
+import com.goyo.app.service.isRunning
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
@@ -98,6 +99,13 @@ class MainActivity : ComponentActivity(), RootHost {
 
     override suspend fun onboardingDone(): Boolean = settings.current().onboardingDone
 
+
+    override suspend fun canShowExitAd(): Boolean =
+        com.goyo.app.ads.AdPolicy.canShowNative(settings.current().adsRemoved, java.time.LocalTime.now().hour)
+
+    override fun loadExitAd(onLoaded: (com.google.android.gms.ads.nativead.NativeAd) -> Unit) = ads.loadNative(onLoaded)
+
+    override fun measuringNow(): Boolean = statusHolder.status.value.phase.isRunning
 
     override fun resume(action: LaunchAction.Restart): Boolean = controller.resume(
         action.sessionId,
