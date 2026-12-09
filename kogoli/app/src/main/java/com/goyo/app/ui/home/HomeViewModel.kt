@@ -22,7 +22,7 @@ data class WeekDay(val date: LocalDate, val score: Int?, val isToday: Boolean, v
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     statusHolder: MeasureStatusHolder,
     repository: NightRepository,
     private val controller: NightController,
@@ -41,6 +41,8 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun hasMic() = controller.hasMicPermission()
+
+    fun markBatteryAsked() = viewModelScope.launch { settingsRepository.setLastBatteryAsk(System.currentTimeMillis()) }
 
     /** 측정을 켜고, [측정 시작] 광고를 보여 준 뒤 측정 화면으로 */
     fun start(activity: android.app.Activity?, onStarted: () -> Unit) = viewModelScope.launch {

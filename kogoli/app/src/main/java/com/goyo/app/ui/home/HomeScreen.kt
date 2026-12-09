@@ -111,6 +111,16 @@ fun HomeScreen(
         onPauseOrDispose { }
     }
     var confirmEarly by remember { mutableStateOf<Long?>(null) }
+    // 배터리 제한이 걸려 있으면 하루 한 번 창으로 안내(취침 알림이 앱을 열 때까지 밀림)
+    var askBattery by remember { mutableStateOf(false) }
+    LaunchedEffect(batteryLimited, hasMic) {
+        if (batteryLimited && hasMic && s.repeatDays.isNotEmpty() &&
+            System.currentTimeMillis() - s.lastBatteryAsk > 20 * 3_600_000L
+        ) {
+            askBattery = true
+            vm.markBatteryAsked()
+        }
+    }
     var lowBattery by remember { mutableStateOf<Int?>(null) }
     // 측정 시작: 취침까지 2시간 넘게 남았으면 한 번 묻고, 아니면 바로
     fun proceedStart() {
@@ -195,18 +205,6 @@ fun HomeScreen(
                     }
                     SmallPill(stringResource(R.string.home_change), onChangeSetup)
                 }
-                // 배터리 제한 안내는 [바꾸기] 줄 아래에 따로(버튼이 밀려 내려가지 않게)
-                if (batteryLimited && s.repeatDays.isNotEmpty()) {
-                    // 누르면 고요 앱 정보(배터리 → 제한 없음)
-                    Text(
-                        stringResource(R.string.home_battery_hint) + " ›",
-                        style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
-                        color = GoyoColor.Black,
-                        modifier = Modifier
-                            .clickable(role = Role.Button) { com.goyo.app.util.BatteryLimits.open(context) }
-                            .padding(vertical = 10.dp),
-                    )
-                }
             }
         }
 
@@ -288,6 +286,16 @@ fun HomeScreen(
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
+    if (askBattery) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { askBattery = false },
+            confirmButton = { androidx.compose.material3.TextButton({ askBattery = false; com.goyo.app.util.BatteryLimits.open(context) }) { Text(stringResource(R.string.battery_pop_ok), color = GoyoColor.Accent) } },
+            dismissButton = { androidx.compose.material3.TextButton({ askBattery = false }) { Text(stringResource(R.string.battery_pop_later), color = GoyoColor.Text2) } },
+            title = { Text(stringResource(R.string.battery_pop_title), style = type.section, color = GoyoColor.Text) },
+            text = { Text(stringResource(R.string.battery_pop_text), style = type.body, color = GoyoColor.Text2) },
+            containerColor = GoyoColor.Surface,
+        )
     }
     lowBattery?.let { level ->
         androidx.compose.material3.AlertDialog(

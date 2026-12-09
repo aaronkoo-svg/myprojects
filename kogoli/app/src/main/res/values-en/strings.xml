@@ -344,7 +344,10 @@
     <string name="battery_low_text">It may run out overnight. Please plug in your phone.</string>
     <string name="battery_low_start">Start anyway</string>
     <string name="history_compare_same">%1$s: avg %2$d · Other nights: %3$d · No big difference</string>
-    <string name="home_battery_hint">Reminders may be late · Remove battery limits</string>
     <string name="perm_battery">Battery</string>
     <string name="perm_battery_body">Keeps overnight measuring running and bedtime reminders on time. Barely affects battery.</string>
+    <string name="battery_pop_title">Reminders may be late</string>
+    <string name="battery_pop_text">Your phone is pausing Goyo to save battery. Bedtime reminders may arrive late and overnight measuring may stop. Please remove the battery limit.</string>
+    <string name="battery_pop_ok">Remove limit</string>
+    <string name="battery_pop_later">Later</string>
 </resources>
