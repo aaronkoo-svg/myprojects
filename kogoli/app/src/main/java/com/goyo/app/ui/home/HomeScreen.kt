@@ -101,8 +101,11 @@ fun HomeScreen(
     var charging by remember { mutableStateOf(false) }
     var hasMic by remember { mutableStateOf(vm.hasMic()) }
     var notificationsOn by remember { mutableStateOf(true) }
+    // 폰이 배터리 절약으로 앱을 묶으면 취침 알림(정확하지 않은 알람)이 앱을 열 때까지 밀림(실기기 확인)
+    var batteryLimited by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         charging = isCharging(context)
+        batteryLimited = !context.getSystemService(android.os.PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         hasMic = vm.hasMic()
         notificationsOn = androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
         onPauseOrDispose { }
@@ -188,6 +191,22 @@ fun HomeScreen(
                             )
                         } else {
                             Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
+                            if (batteryLimited && s.repeatDays.isNotEmpty()) {
+                                // 누르면 고요 앱 정보(배터리 → 제한 없음)
+                                Text(
+                                    stringResource(R.string.home_battery_hint) + " ›",
+                                    style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+                                    color = GoyoColor.Black,
+                                    modifier = Modifier
+                                        .clickable(role = Role.Button) {
+                                            context.startActivity(
+                                                android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                                    .setData(android.net.Uri.fromParts("package", context.packageName, null)),
+                                            )
+                                        }
+                                        .padding(vertical = 10.dp),
+                                )
+                            }
                         }
                     }
                     SmallPill(stringResource(R.string.home_change), onChangeSetup)

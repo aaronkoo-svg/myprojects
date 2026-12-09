@@ -344,4 +344,5 @@
     <string name="battery_low_text">It may run out overnight. Please plug in your phone.</string>
     <string name="battery_low_start">Start anyway</string>
     <string name="history_compare_same">%1$s: avg %2$d · Other nights: %3$d · No big difference</string>
+    <string name="home_battery_hint">Reminders may be late · Remove battery limits</string>
 </resources>
