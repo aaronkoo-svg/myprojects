@@ -1,5 +1,9 @@
 package com.goyo.app.screens
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
@@ -399,6 +403,29 @@ class ScreenshotTest {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /** 런처 아이콘(적응형, 둥근 모양 가정)과 Android 12+ 시작 화면 */
+    @Test
+    @Config(qualifiers = "ko-w390dp-h420dp-xhdpi")
+    fun launcherAndSystemSplash() = shoot("launcher-splash") {
+        androidx.compose.foundation.layout.Row(
+            androidx.compose.ui.Modifier.fillMaxSize().background(com.goyo.app.ui.theme.GoyoColor.Black),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.size(108.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(32.dp)).background(com.goyo.app.ui.theme.GoyoColor.Accent),
+            ) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.goyo.app.R.drawable.ic_launcher_foreground), null, androidx.compose.ui.Modifier.fillMaxSize())
+            }
+            androidx.compose.foundation.layout.Box(
+                androidx.compose.ui.Modifier.width(190.dp).height(400.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(com.goyo.app.ui.theme.GoyoColor.Accent),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.goyo.app.R.drawable.splash_icon), null, androidx.compose.ui.Modifier.size(140.dp))
             }
         }
     }

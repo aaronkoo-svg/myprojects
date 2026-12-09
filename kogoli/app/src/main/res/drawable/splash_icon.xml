@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ 시스템 시작 화면 아이콘(288dp 캔버스, 가운데 지름 192dp 원 안만 보임).
+  앱 스플래시의 검은 둥근 네모 + 달과 비슷하게 맞춰, 시스템 화면 → 앱 스플래시가 한 화면처럼 이어지게
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <path android:fillColor="#000000"
+        android:pathData="M108,76h72a32,32 0,0 1,32 32v72a32,32 0,0 1,-32 32h-72a32,32 0,0 1,-32 -32v-72a32,32 0,0 1,32 -32z" />
+    <group android:translateX="75" android:translateY="72" android:scaleX="3" android:scaleY="3">
+        <path android:fillColor="#C4B0FF"
+            android:pathData="M30,12a13,13 0,1 0,6 24.5a11,11 0,1 1,-6 -24.5z" />
+    </group>
+</vector>
