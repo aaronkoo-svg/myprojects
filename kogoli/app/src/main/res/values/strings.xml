@@ -332,7 +332,6 @@
     <string name="stop_short_ok">끄기</string>
     <string name="stop_short_keep">계속 측정</string>
     <string name="report_keep_until">소리는 %1$s까지 보관돼요</string>
-    <string name="report_not_snore_q">코골이가 아니에요?</string>
     <string name="stop_confirm_title">측정을 멈출까요?</string>
     <string name="stop_confirm_text">멈춘 동안은 기록하지 않아요.</string>
     <string name="battery_low_title">배터리가 %1$d%%예요</string>

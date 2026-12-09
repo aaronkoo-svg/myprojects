@@ -337,7 +337,6 @@
     <string name="stop_short_ok">Stop</string>
     <string name="stop_short_keep">Keep measuring</string>
     <string name="report_keep_until">Sounds are kept until %1$s</string>
-    <string name="report_not_snore_q">Not snoring?</string>
     <string name="stop_confirm_title">Pause measuring?</string>
     <string name="stop_confirm_text">Nothing is recorded while paused.</string>
     <string name="battery_low_title">Battery is at %1$d%%</string>

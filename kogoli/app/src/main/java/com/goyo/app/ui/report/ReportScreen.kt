@@ -192,6 +192,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
                     )
                     Divider()
                 }
+                Text(stringResource(R.string.report_reps_hint), style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 10.dp))
                 // 소리가 언제 지워지는지 미리 알려 줌(나중에 열었을 때 갑자기 없어진 것처럼 보이지 않게)
                 u.keepUntil?.let {
                     Text(stringResource(R.string.report_keep_until, Labels.dateShort(it)), style = type.caption, color = GoyoColor.Text2, modifier = Modifier.padding(top = 4.dp))
@@ -317,21 +318,25 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
                     drawRect(GoyoColor.Black, Offset(i * w + w * 0.2f, baseY - h), Size(w * 0.6f, h))
                 }
             }
-            repBins.forEach { (rank, idx) ->
-                if (idx >= 0) {
-                    val frac = (idx + 0.5f) / bins.size
-                    val h = barHeight(bins[idx])
-                    Text(
-                        "$rank",
-                        style = type.section.copy(fontSize = type.section.fontSize * 1.3f),
-                        color = GoyoColor.Black,
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(bottom = 12.dp + COVER_WAVE_MAX * h + 2.dp)
-                            .padding(start = 0.dp)
-                            .fractionalOffset(frac),
-                    )
-                }
+            // 순위 숫자가 가까이 붙으면 겹치지 않게 위로 한 줄씩 올림(왼쪽부터)
+            val coverWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+            val minGap = 24.dp / coverWidth
+            val placed = mutableListOf<Pair<Float, Int>>() // 위치, 줄
+            repBins.filter { it.second >= 0 }.sortedBy { it.second }.forEach { (rank, idx) ->
+                val frac = (idx + 0.5f) / bins.size
+                var level = 0
+                while (placed.any { (f, l) -> l == level && kotlin.math.abs(f - frac) < minGap }) level++
+                placed += frac to level
+                val h = barHeight(bins[idx])
+                Text(
+                    "$rank",
+                    style = type.section.copy(fontSize = type.section.fontSize * 1.3f),
+                    color = GoyoColor.Black,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(bottom = 12.dp + COVER_WAVE_MAX * h + 2.dp + RANK_ROW * level)
+                        .fractionalOffset(frac),
+                )
             }
         }
     }
@@ -339,6 +344,8 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
 
 private val COVER_HEIGHT = 186.dp
 private val COVER_WAVE_MAX = 34.dp
+/** 겹치는 순위 숫자를 올릴 한 줄 높이 */
+private val RANK_ROW = 24.dp
 
 private fun barHeight(b: NightCalc.Bin): Float = when (b.intensity) {
     null -> 0.06f + ((b.startMs / 60_000) % 3) * 0.02f
@@ -532,15 +539,6 @@ private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () 
                 style = type.bodySmall,
                 color = GoyoColor.Text2,
             )
-            // 길게 누르기만으로는 못 찾아서 눈에 보이게
-            if (rep.event.userLabel != com.goyo.app.data.SnoreLabel.SNORE) {
-                Text(
-                    stringResource(R.string.report_not_snore_q),
-                    style = type.caption.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
-                    color = GoyoColor.Text2,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onLongPress).padding(top = 6.dp, bottom = 6.dp, end = 12.dp),
-                )
-            }
         }
         if (clip != null) PlayButton(playing, onPlay, if (playing) stringResource(R.string.pause) else stringResource(R.string.play_sound, Formats.clock(rep.event.startAt)))
     }
