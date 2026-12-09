@@ -92,7 +92,8 @@ fun SoundCheckContent(state: LiveState, measuringNow: Boolean, hasMic: Boolean, 
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
         }
-        Spacer(Modifier.height(28.dp))
+        // 리포트 화면(뒤로 아래 16dp)과 같은 높이에서 시작
+        Spacer(Modifier.height(16.dp))
         Column(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.sound_check_title), style = type.screenTitle, color = GoyoColor.Text)
             Spacer(Modifier.height(8.dp))
