@@ -130,7 +130,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
     }
     Column(Modifier.fillMaxSize().background(GoyoColor.Black).verticalScroll(scroll)) {
         if (!interrupted) {
-            Cover(night, bins, u.representatives, onBack)
+            Cover(night, bins, onBack)
             ScoreBlock(s.score, s.quiet, u.delta, u.deltaFromYesterday)
             Column(Modifier.padding(horizontal = ScreenPadding)) {
                 Spacer(Modifier.height(28.dp))
@@ -289,7 +289,7 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
 }
 
 @Composable
-private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBack: () -> Unit) {
+private fun Cover(night: Night, bins: List<NightCalc.Bin>, onBack: () -> Unit) {
     val type = LocalGoyoType.current
     val s = night.summary
     Column(Modifier.fillMaxWidth().background(GoyoColor.Accent).statusBarsPadding().padding(horizontal = ScreenPadding)) {
@@ -303,7 +303,6 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
         )
         // 그날 파형 + 망점 그림 + 큰 소리 순서 번호
         val coverDesc = stringResource(R.string.report_cover_desc)
-        val repBins = reps.mapIndexed { i, r -> i + 1 to bins.indexOfFirst { b -> r.event.startAt in b.startMs until b.endMs } }
         Box(Modifier.fillMaxWidth().height(COVER_HEIGHT).semantics { contentDescription = coverDesc }) {
             Canvas(Modifier.fillMaxSize()) {
                 val art = if (s.score != null) nightArtFor(s.score).toShape() else ArtShape.CLOUD
@@ -318,34 +317,12 @@ private fun Cover(night: Night, bins: List<NightCalc.Bin>, reps: List<Rep>, onBa
                     drawRect(GoyoColor.Black, Offset(i * w + w * 0.2f, baseY - h), Size(w * 0.6f, h))
                 }
             }
-            // 순위 숫자가 가까이 붙으면 겹치지 않게 위로 한 줄씩 올림(왼쪽부터)
-            val coverWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
-            val minGap = 24.dp / coverWidth
-            val placed = mutableListOf<Pair<Float, Int>>() // 위치, 줄
-            repBins.filter { it.second >= 0 }.sortedBy { it.second }.forEach { (rank, idx) ->
-                val frac = (idx + 0.5f) / bins.size
-                var level = 0
-                while (placed.any { (f, l) -> l == level && kotlin.math.abs(f - frac) < minGap }) level++
-                placed += frac to level
-                val h = barHeight(bins[idx])
-                Text(
-                    "$rank",
-                    style = type.section.copy(fontSize = type.section.fontSize * 1.3f),
-                    color = GoyoColor.Black,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(bottom = 12.dp + COVER_WAVE_MAX * h + 2.dp + RANK_ROW * level)
-                        .fractionalOffset(frac),
-                )
-            }
         }
     }
 }
 
 private val COVER_HEIGHT = 186.dp
 private val COVER_WAVE_MAX = 34.dp
-/** 겹치는 순위 숫자를 올릴 한 줄 높이 */
-private val RANK_ROW = 24.dp
 
 private fun barHeight(b: NightCalc.Bin): Float = when (b.intensity) {
     null -> 0.06f + ((b.startMs / 60_000) % 3) * 0.02f
@@ -354,11 +331,7 @@ private fun barHeight(b: NightCalc.Bin): Float = when (b.intensity) {
     com.goyo.detector.Intensity.HIGH -> 1f
 }
 
-/** 자식을 부모 너비의 [frac] 지점에 둡니다 */
-private fun Modifier.fractionalOffset(frac: Float): Modifier = this.then(
-    Modifier.layoutOffsetFraction(frac),
-)
-
+/** 자식을 부모 너비의 [frac] 지점(가운데 맞춤)에 둡니다 */
 private fun Modifier.layoutOffsetFraction(frac: Float): Modifier = this.then(
     Modifier.layout { measurable, constraints ->
         val p = measurable.measure(constraints.copy(minWidth = 0))
