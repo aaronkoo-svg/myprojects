@@ -430,6 +430,8 @@ class ScreenshotTest {
         }
     }
 
+    @Test fun batteryStep() = shoot("01b2-battery") { com.goyo.app.ui.onboarding.BatteryStep(onNext = {}) }
+
     @Test fun soundCheck() {
         val levels = List(32) { i -> LevelBar(if (i in 20..26) 0.55f + (i % 3) * 0.15f else 0.1f, i in 20..26) }
         shoot("08-sound-check") {

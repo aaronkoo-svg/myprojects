@@ -100,7 +100,7 @@
     <string name="home_tonight">Tonight</string>
     <string name="home_measure_time">Measuring time</string>
     <string name="home_reminder_off">Reminder off · Start it yourself</string>
-    <string name="home_notif_off">Notifications off · Tap to turn on</string>
+    <string name="home_notif_off">Notifications off · Start it yourself</string>
     <string name="home_reminder_on">Reminder %1$s around %2$s</string>
     <string name="home_change">Change</string>
     <string name="home_open_measure">Open measuring screen</string>
@@ -217,7 +217,7 @@
     <string name="intro_body">Put your phone by your bed\nand it records only snoring</string>
     <string name="intro_sub">See your score and sounds in the morning</string>
     <string name="intro_start">Get started</string>
-    <string name="perm_title">Just three\npermissions</string>
+    <string name="perm_title">Just two\npermissions</string>
     <string name="perm_mic">Microphone</string>
     <string name="perm_mic_body">Used only to hear snoring. Sound is analyzed on this phone and never sent to a server.</string>
     <string name="perm_notif">Notifications</string>
@@ -343,10 +343,12 @@
     <string name="battery_low_text">It may run out overnight. Please plug in your phone.</string>
     <string name="battery_low_start">Start anyway</string>
     <string name="history_compare_same">%1$s: avg %2$d · Other nights: %3$d · No big difference</string>
-    <string name="perm_battery">Battery</string>
-    <string name="perm_battery_body">Keeps overnight measuring running and bedtime reminders on time. Barely affects battery.</string>
     <string name="battery_pop_title">Reminders may be late</string>
     <string name="battery_pop_text">Your phone is pausing Goyo to save battery. Bedtime reminders may arrive late and overnight measuring may stop. Please remove the battery limit.</string>
     <string name="battery_pop_ok">Remove limit</string>
     <string name="battery_pop_later">Later</string>
+    <string name="battery_step_title">Remove the\nbattery limit</string>
+    <string name="battery_step_why">To save battery, your phone pauses apps it thinks you rarely use. Bedtime reminders can then arrive late, and overnight measuring can stop.</string>
+    <string name="battery_step_how">Tap [Allow] in the next window. It barely affects battery.</string>
+    <string name="battery_step_ok">Remove limit</string>
 </resources>

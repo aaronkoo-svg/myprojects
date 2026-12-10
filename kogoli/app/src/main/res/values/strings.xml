@@ -100,7 +100,7 @@
     <string name="home_tonight">오늘 밤</string>
     <string name="home_measure_time">측정 시간</string>
     <string name="home_reminder_off">취침 알림 꺼짐 · 직접 켜야 해요</string>
-    <string name="home_notif_off">알림이 꺼져 있어요 · 눌러서 켜기</string>
+    <string name="home_notif_off">알림이 꺼져 있어요 · 직접 켜야 해요</string>
     <string name="home_reminder_on">%1$s %2$s쯤 알림</string>
     <string name="home_change">바꾸기</string>
     <string name="home_open_measure">측정 화면 열기</string>
@@ -215,7 +215,7 @@
     <string name="intro_body">폰을 머리맡에 두면\n코골이만 골라 기록해요</string>
     <string name="intro_sub">아침에 점수와 소리를 확인하세요</string>
     <string name="intro_start">시작하기</string>
-    <string name="perm_title">세 가지만\n허용해 주세요</string>
+    <string name="perm_title">두 가지만\n허용해 주세요</string>
     <string name="perm_mic">마이크</string>
     <string name="perm_mic_body">코골이를 듣는 데만 써요. 소리는 이 폰 안에서만 분석하고 서버로 보내지 않아요.</string>
     <string name="perm_notif">알림</string>
@@ -338,10 +338,12 @@
     <string name="battery_low_text">밤새 측정하면 중간에 꺼질 수 있어요. 충전기에 연결해 주세요.</string>
     <string name="battery_low_start">그래도 시작</string>
     <string name="history_compare_same">%1$s 평균 %2$d점 · 그 외 %3$d점 · 큰 차이 없어요</string>
-    <string name="perm_battery">배터리 제한 풀기</string>
-    <string name="perm_battery_body">밤새 측정이 끊기지 않고 취침 알림이 제때 오게 해요. 배터리 사용은 거의 늘지 않아요.</string>
     <string name="battery_pop_title">알림이 늦게 올 수 있어요</string>
     <string name="battery_pop_text">폰이 배터리를 아끼려고 고요를 멈춰 두고 있어요. 이대로면 취침 알림이 늦게 오고 밤새 측정이 끊길 수 있어요. 배터리 제한을 풀어 주세요.</string>
     <string name="battery_pop_ok">제한 풀기</string>
     <string name="battery_pop_later">나중에</string>
+    <string name="battery_step_title">배터리 제한을\n풀어 주세요</string>
+    <string name="battery_step_why">폰은 배터리를 아끼려고 잘 안 쓰는 앱을 멈춰 둬요. 그러면 취침 알림이 늦게 오고, 밤새 측정이 중간에 끊길 수 있어요.</string>
+    <string name="battery_step_how">다음 창에서 [허용]을 눌러 주세요. 배터리 사용은 거의 늘지 않아요.</string>
+    <string name="battery_step_ok">제한 풀기</string>
 </resources>

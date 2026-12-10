@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +93,7 @@ fun OnboardingScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
     when (step) {
         0 -> IntroStep { step = 1 }
         1 -> PermissionStep { step = 2 }
+        2 -> BatteryStep { step = 3 }
         else -> TimeStep(vm) { vm.finishOnboarding(onDone) }
     }
 }
@@ -99,7 +101,7 @@ fun OnboardingScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
 @Composable
 private fun Progress(step: Int, onAccent: Boolean) {
     Row(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (i in 0..2) {
+        for (i in 0..3) {
             val color = when {
                 onAccent -> if (i <= step) GoyoColor.Black else GoyoColor.Black.copy(alpha = 0.2f)
                 else -> if (i <= step) GoyoColor.Accent else GoyoColor.Divider
@@ -164,17 +166,8 @@ private fun PermissionStep(onNext: () -> Unit) {
     val type = LocalGoyoType.current
     val context = LocalContext.current
     var denied by remember { mutableStateOf(false) }
-    // 3. 배터리 제한 풀기(시스템 창). 거절해도 다음으로
-    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onNext() }
-    fun askBatteryThenNext() {
-        if (com.goyo.app.util.BatteryLimits.isLimited(context)) {
-            runCatching { battery.launch(com.goyo.app.util.BatteryLimits.requestIntent(context)) }.onFailure { onNext() }
-        } else {
-            onNext()
-        }
-    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result[Manifest.permission.RECORD_AUDIO] == true) askBatteryThenNext() else denied = true
+        if (result[Manifest.permission.RECORD_AUDIO] == true) onNext() else denied = true
     }
     val perms = buildList {
         add(Manifest.permission.RECORD_AUDIO)
@@ -192,8 +185,6 @@ private fun PermissionStep(onNext: () -> Unit) {
             NumberedRow(1, stringResource(R.string.perm_mic), stringResource(R.string.perm_mic_body))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
             NumberedRow(2, stringResource(R.string.perm_notif), stringResource(R.string.perm_notif_body))
-            Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
-            NumberedRow(3, stringResource(R.string.perm_battery), stringResource(R.string.perm_battery_body))
             Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
             Spacer(Modifier.height(24.dp))
             Text(
@@ -215,9 +206,39 @@ private fun PermissionStep(onNext: () -> Unit) {
         } else {
             PrimaryButton(stringResource(R.string.perm_allow), {
                 val missing = perms.filter { ContextCompat.checkSelfPermission(context, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-                if (missing.isEmpty()) askBatteryThenNext() else launcher.launch(missing.toTypedArray())
+                if (missing.isEmpty()) onNext() else launcher.launch(missing.toTypedArray())
             })
         }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+/** 01b-2 배터리 제한 풀기. 이미 풀려 있으면 건너뜀. 거절해도 다음으로 */
+@Composable
+internal fun BatteryStep(onNext: () -> Unit) {
+    val type = LocalGoyoType.current
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { if (!com.goyo.app.util.BatteryLimits.isLimited(context)) onNext() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { onNext() }
+    Column(
+        Modifier.fillMaxSize().background(GoyoColor.Black).statusBarsPadding().navigationBarsPadding().padding(horizontal = ScreenPadding + 4.dp),
+    ) {
+        Progress(2, onAccent = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Spacer(Modifier.height(32.dp))
+            Text(stringResource(R.string.battery_step_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.1f), color = GoyoColor.Text)
+            Spacer(Modifier.height(28.dp))
+            Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
+            Spacer(Modifier.height(20.dp))
+            Text(stringResource(R.string.battery_step_why), style = type.body, color = GoyoColor.Text)
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.battery_step_how), style = type.bodySmall, color = GoyoColor.Text2)
+        }
+        PrimaryButton(stringResource(R.string.battery_step_ok), {
+            runCatching { launcher.launch(com.goyo.app.util.BatteryLimits.requestIntent(context)) }.onFailure { onNext() }
+        })
+        Spacer(Modifier.height(8.dp))
+        PrimaryButton(stringResource(R.string.perm_later), onNext, container = Color.Transparent, content = GoyoColor.Text2)
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -227,7 +248,7 @@ private fun PermissionStep(onNext: () -> Unit) {
 private fun TimeStep(vm: SetupViewModel, onDone: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val settings = s ?: return
-    SetupLayout(step = 2, button = stringResource(R.string.setup_done), onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
+    SetupLayout(step = 3, button = stringResource(R.string.setup_done), onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
         TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
     }
 }

@@ -189,19 +189,8 @@ fun HomeScreen(
                             !notificationsOn -> stringResource(R.string.home_notif_off)
                             else -> stringResource(R.string.home_reminder_on, Labels.repeat(context, s.repeatDays), com.goyo.app.util.Formats.clock(s.times.bed.minusMinutes(10)))
                         }
-                        if (!notificationsOn && s.repeatDays.isNotEmpty()) {
-                            // 알림이 꺼져 있으면 눌러서 바로 켜러 가기
-                            Text(
-                                "$sub ›",
-                                style = type.caption.copy(fontWeight = FontWeight.ExtraBold, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
-                                color = GoyoColor.Black,
-                                modifier = Modifier
-                                    .clickable(role = Role.Button) { askNotifications(fromTap = true) }
-                                    .padding(vertical = 12.dp),
-                            )
-                        } else {
-                            Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
-                        }
+                        // 알림이 꺼져 있으면 앱을 열 때 한 번 권한 창으로 묻고, 여기는 안내 문구만
+                        Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
                     }
                     SmallPill(stringResource(R.string.home_change), onChangeSetup)
                 }
