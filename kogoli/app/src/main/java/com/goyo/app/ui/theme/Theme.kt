@@ -62,7 +62,7 @@ val Pretendard = FontFamily(
 data class GoyoType(
     val reportScore: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 120.sp, lineHeight = 100.sp, letterSpacing = (-0.06).em, lineBreak = KoreanLineBreak, localeList = Korean),
     val displayTitle: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = (-0.045).em, lineBreak = KoreanLineBreak, localeList = Korean),
-    val measureClock: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 78.sp, lineHeight = 82.sp, letterSpacing = (-0.045).em, lineBreak = KoreanLineBreak, localeList = Korean),
+    val measureClock: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 68.sp, lineHeight = 72.sp, letterSpacing = (-0.045).em, lineBreak = KoreanLineBreak, localeList = Korean),
     val screenTitle: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.Black, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em, lineBreak = KoreanLineBreak, localeList = Korean),
     val numberLarge: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 46.sp, letterSpacing = (-0.02).em, lineBreak = KoreanLineBreak, localeList = Korean),
     val numberMedium: TextStyle = TextStyle(fontFamily = Pretendard, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 30.sp, letterSpacing = (-0.02).em, lineBreak = KoreanLineBreak, localeList = Korean),
