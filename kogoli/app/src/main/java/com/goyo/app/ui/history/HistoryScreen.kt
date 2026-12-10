@@ -57,10 +57,11 @@ fun HistoryScreen(onOpenReport: (Long) -> Unit, vm: HistoryViewModel = hiltViewM
         Spacer(Modifier.height(28.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.history_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.3f), color = GoyoColor.Text, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
-            Row(Modifier.border(1.5.dp, GoyoColor.Accent, CircleShape).padding(4.dp)) {
-                PillButton(pluralStringResource(R.plurals.history_range_days, 7, 7), { vm.range.value = 7 }, color = GoyoColor.Accent, selected = range == 7)
-                PillButton(pluralStringResource(R.plurals.history_range_days, 30, 30), { vm.range.value = 30 }, color = GoyoColor.Accent, selected = range == 30)
-            }
+            com.goyo.app.ui.components.SegmentedChoice(
+                listOf(pluralStringResource(R.plurals.history_range_days, 7, 7), pluralStringResource(R.plurals.history_range_days, 30, 30)),
+                selected = if (range == 7) 0 else 1,
+                onSelect = { vm.range.value = if (it == 0) 7 else 30 },
+            )
         }
         val u = ui ?: return@Column
         Spacer(Modifier.height(24.dp))
@@ -71,8 +72,11 @@ fun HistoryScreen(onOpenReport: (Long) -> Unit, vm: HistoryViewModel = hiltViewM
         }
         Text(stringResource(R.string.history_avg, u.days), style = type.body, color = GoyoColor.Text2)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text("${u.average}", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.25f, lineHeight = type.displayTitle.lineHeight * 1.2f), color = GoyoColor.Accent)
-            Text(stringResource(R.string.unit_points), style = type.section, color = GoyoColor.Text2, modifier = Modifier.padding(start = 6.dp, bottom = 14.dp).weight(1f))
+            // 단위는 숫자 바로 옆, 같은 글자 밑선에
+            Row(Modifier.weight(1f)) {
+                Text("${u.average}", style = type.displayTitle.copy(fontSize = type.displayTitle.fontSize * 1.25f, lineHeight = type.displayTitle.lineHeight * 1.2f), color = GoyoColor.Accent, modifier = Modifier.alignByBaseline())
+                Text(stringResource(R.string.unit_points), style = type.section, color = GoyoColor.Text2, modifier = Modifier.padding(start = 4.dp).alignByBaseline())
+            }
             u.best?.let { b ->
                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 12.dp)) {
                     Text(stringResource(R.string.history_best), style = type.bodySmall, color = GoyoColor.Text2)
@@ -154,8 +158,10 @@ private fun NightRow(night: Night, best: Boolean, onClick: () -> Unit) {
             Text(Labels.dateLong(night.date), style = type.section, color = GoyoColor.Text)
             Text(stringResource(R.string.history_snore_min, s.snoreMinutes), style = type.bodySmall, color = GoyoColor.Text2)
         }
-        Text("${s.score}", style = type.numberMedium, color = if (best) GoyoColor.Accent else GoyoColor.Text)
-        Text(stringResource(R.string.unit_points), style = type.label, color = GoyoColor.Text2, modifier = Modifier.padding(start = 2.dp, top = 10.dp))
+        Row {
+            Text("${s.score}", style = type.numberMedium, color = if (best) GoyoColor.Accent else GoyoColor.Text, modifier = Modifier.alignByBaseline())
+            Text(stringResource(R.string.unit_points), style = type.bodySmall, color = GoyoColor.Text2, modifier = Modifier.padding(start = 3.dp).alignByBaseline())
+        }
     }
 }
 

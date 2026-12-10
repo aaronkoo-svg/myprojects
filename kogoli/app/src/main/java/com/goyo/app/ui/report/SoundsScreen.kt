@@ -47,6 +47,8 @@ fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
         item {
             Spacer(Modifier.height(8.dp))
             IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
+            // 측정 테스트·리포트와 같은 높이(뒤로 아래 16dp)에서 제목 시작
+            Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.sounds_title), style = type.screenTitle, color = GoyoColor.Text)
             Spacer(Modifier.height(4.dp))
             Text(u.dateLabel, style = type.body, color = GoyoColor.Text2)
@@ -82,10 +84,11 @@ fun SoundsScreen(onBack: () -> Unit, vm: SoundsViewModel = hiltViewModel()) {
                 }
                 if (item.event != null) {
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TagChip(stringResource(R.string.sounds_yes), label == SnoreLabel.SNORE, onClick = { vm.label(item, SnoreLabel.SNORE) })
-                        TagChip(stringResource(R.string.sounds_no), label == SnoreLabel.NOT_SNORE, onClick = { vm.label(item, SnoreLabel.NOT_SNORE) })
-                    }
+                    com.goyo.app.ui.components.SegmentedChoice(
+                        listOf(stringResource(R.string.sounds_yes), stringResource(R.string.sounds_no)),
+                        selected = when (label) { SnoreLabel.SNORE -> 0; SnoreLabel.NOT_SNORE -> 1; else -> null },
+                        onSelect = { vm.label(item, if (it == 0) SnoreLabel.SNORE else SnoreLabel.NOT_SNORE) },
+                    )
                 }
             }
             Divider()

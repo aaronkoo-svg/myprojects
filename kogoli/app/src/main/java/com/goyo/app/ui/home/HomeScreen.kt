@@ -362,10 +362,10 @@ private fun TonightStatus(state: TonightState, bed: LocalTime) {
 private fun Hint(accent: String, sub: String?) {
     val type = LocalGoyoType.current
     Spacer(Modifier.height(14.dp))
-    Text(accent, style = type.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Accent, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(accent, style = type.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Accent, modifier = Modifier.fillMaxWidth())
     if (sub != null) {
         Spacer(Modifier.height(4.dp))
-        Text(sub, style = type.caption.copy(fontWeight = FontWeight.Normal), color = GoyoColor.Text2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Text(sub, style = type.caption.copy(fontWeight = FontWeight.Normal), color = GoyoColor.Text2, modifier = Modifier.fillMaxWidth())
     }
 }
 

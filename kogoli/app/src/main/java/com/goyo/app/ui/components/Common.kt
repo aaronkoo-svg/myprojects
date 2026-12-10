@@ -1,5 +1,6 @@
 package com.goyo.app.ui.components
 
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -194,10 +195,11 @@ fun StatusChip(text: String, modifier: Modifier = Modifier, color: Color = GoyoC
 @Composable
 fun SmallCover(score: Int?, modifier: Modifier = Modifier, size: Dp = 56.dp) {
     Box(
-        modifier.size(size).clip(RoundedCornerShape(10.dp)).background(GoyoColor.Accent),
+        // 목록의 작은 커버는 어두운 면에 라벤더 망점(라벤더 면은 홈 위·리포트 커버 같은 주인공 영역에만)
+        modifier.size(size).clip(RoundedCornerShape(10.dp)).background(GoyoColor.Surface),
         contentAlignment = Alignment.Center,
     ) {
-        if (score != null) HalftoneArt(nightArtFor(score).toShape(), Modifier.size(size * 0.62f))
+        if (score != null) HalftoneArt(nightArtFor(score).toShape(), Modifier.size(size * 0.62f), bodyColor = Color(0xFF2A2A2A), boltColor = GoyoColor.Accent)
     }
 }
 
@@ -346,3 +348,34 @@ fun PlayButton(playing: Boolean, onClick: () -> Unit, description: String) {
 
 /** 망점이 채운 사각 영역을 이미 정해진 크기로 그릴 때 */
 fun Rect.square(): Rect = Rect(center.x - minDimension / 2, center.y - minDimension / 2, center.x + minDimension / 2, center.y + minDimension / 2)
+
+/**
+ * 둘(이상) 중 하나 고르기. 바깥 테두리 하나에 고른 칸만 라벤더로 채움.
+ * 기록의 7일·30일, 저장된 소리의 코골이 맞음·아님에 같이 씀(버튼·칩 모양을 줄이려고)
+ */
+@Composable
+fun SegmentedChoice(
+    options: List<String>,
+    selected: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+) {
+    val type = LocalGoyoType.current
+    Row(modifier.clip(shape).border(1.dp, GoyoColor.BorderMuted, shape).padding(3.dp)) {
+        options.forEachIndexed { i, text ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .heightIn(min = 42.dp)
+                    .clip(shape)
+                    .then(if (on) Modifier.background(GoyoColor.Accent) else Modifier)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(i) })
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(text, style = type.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = if (on) GoyoColor.Black else GoyoColor.Text2)
+            }
+        }
+    }
+}

@@ -129,22 +129,25 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
         if (scroll.maxValue > 0 && scroll.value >= scroll.maxValue - 80) readBottom = true
     }
     Column(Modifier.fillMaxSize().background(GoyoColor.Black).verticalScroll(scroll)) {
-        if (!interrupted) {
-            Cover(night, bins, onBack)
-            ScoreBlock(s.score, s.quiet, u.delta, u.deltaFromYesterday)
-            Column(Modifier.padding(horizontal = ScreenPadding)) {
-                Spacer(Modifier.height(28.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    StatColumn(stringResource(R.string.report_snoring), "${s.snoreMinutes}", stringResource(R.string.unit_min), Modifier.weight(1f))
-                    StatColumn(stringResource(R.string.report_ratio), "${s.ratioPercent}", "%", Modifier.weight(1f))
-                    StatColumn(stringResource(R.string.report_loudest), s.loudestAt?.let { Formats.clockBig(it) } ?: "-", null, Modifier.weight(1f), valueColor = GoyoColor.Accent)
-                }
-            }
-        } else {
-            InterruptedHeader(night, onBack)
-            Column(Modifier.padding(horizontal = ScreenPadding)) {
+        // 끊긴 밤도 같은 큰 커버·점수(리포트 모양을 하나로). 끊김 경고는 점수 아래 카드로
+        Cover(night, bins, onBack)
+        ScoreBlock(s.score, s.quiet, u.delta, u.deltaFromYesterday)
+        Column(Modifier.padding(horizontal = ScreenPadding)) {
+            if (interrupted) {
                 Spacer(Modifier.height(24.dp))
                 InterruptedCard(night) { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            }
+            Spacer(Modifier.height(28.dp))
+            // 요약 숫자는 모두 흰색(라벤더는 들을 수 있는 시각·지금 상태에만)
+            Row(Modifier.fillMaxWidth()) {
+                StatColumn(stringResource(R.string.report_snoring), "${s.snoreMinutes}", stringResource(R.string.unit_min), Modifier.weight(1f))
+                if (interrupted) {
+                    StatColumn(stringResource(R.string.report_measured), Labels.hoursMinutes(s.baseMinutes), null, Modifier.weight(1f))
+                    StatColumn(stringResource(R.string.report_interrupted), "${s.interruptedMinutes.toInt()}", stringResource(R.string.unit_min), Modifier.weight(1f))
+                } else {
+                    StatColumn(stringResource(R.string.report_ratio), "${s.ratioPercent}", "%", Modifier.weight(1f))
+                    StatColumn(stringResource(R.string.report_loudest), s.loudestAt?.let { Formats.clockBig(it) } ?: "-", null, Modifier.weight(1f))
+                }
             }
         }
 
@@ -156,15 +159,6 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             }
             Spacer(Modifier.height(8.dp))
             Timeline(bins, start, end, playingAt, u.playableClips.map { it.startAt + 3_000 }, onPick = ::playNear)
-
-            if (interrupted) {
-                Spacer(Modifier.height(28.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    StatColumn(stringResource(R.string.report_snoring), "${s.snoreMinutes}", stringResource(R.string.unit_min), Modifier.weight(1f))
-                    StatColumn(stringResource(R.string.report_measured), Labels.hoursMinutes(s.baseMinutes), null, Modifier.weight(1f))
-                    StatColumn(stringResource(R.string.report_interrupted), "${s.interruptedMinutes.toInt()}", stringResource(R.string.unit_min), Modifier.weight(1f), valueColor = GoyoColor.Accent)
-                }
-            }
 
             Spacer(Modifier.height(32.dp))
             TagCard(u.tags, u.selectedTags, onToggle = vm::toggleTag, onAdd = { addingTag = true })
@@ -514,33 +508,6 @@ private fun RepresentativeRow(rank: Int, rep: Rep, playing: Boolean, onPlay: () 
             )
         }
         if (clip != null) PlayButton(playing, onPlay, if (playing) stringResource(R.string.pause) else stringResource(R.string.play_sound, Formats.clock(rep.event.startAt)))
-    }
-}
-
-@Composable
-private fun InterruptedHeader(night: Night, onBack: () -> Unit) {
-    val type = LocalGoyoType.current
-    val s = night.summary
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = ScreenPadding)) {
-        Spacer(Modifier.height(8.dp))
-        IconButton(GoyoIcon.BACK, stringResource(R.string.back), GoyoColor.Text, onBack)
-        Spacer(Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(112.dp).clip(RoundedCornerShape(14.dp)).background(GoyoColor.Accent)) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val art = if (s.score != null) nightArtFor(s.score).toShape() else ArtShape.CLOUD
-                    val d = size.width * 0.6f
-                    drawHalftone(art, Rect(Offset(size.width - d * 0.9f, size.height - d * 0.9f), Size(d, d)))
-                }
-                Text(Labels.dateShort(night.date), style = type.numberMedium.copy(fontSize = type.numberMedium.fontSize * 0.75f), color = GoyoColor.Black, modifier = Modifier.padding(12.dp))
-            }
-            Spacer(Modifier.width(18.dp))
-            Column {
-                Text(stringResource(R.string.report_night_of, Labels.weekday(night.date), Formats.range(s.baseStartMs, s.baseEndMs)), style = type.body, color = GoyoColor.Text2)
-                Text(stringResource(R.string.report_quiet_score), style = type.bodySmall.copy(fontWeight = FontWeight.Bold), color = GoyoColor.Accent)
-                Text(s.score?.toString() ?: "-", style = type.reportScore.copy(fontSize = type.reportScore.fontSize * 0.6f, lineHeight = type.reportScore.lineHeight * 0.6f), color = GoyoColor.Accent)
-            }
-        }
     }
 }
 

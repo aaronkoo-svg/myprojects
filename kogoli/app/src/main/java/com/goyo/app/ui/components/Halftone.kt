@@ -32,18 +32,31 @@ fun NightArt.toShape(): ArtShape = when (this) {
  * 이미지 파일 없이 Canvas로 그립니다. 그라데이션 색은 쓰지 않고 점의 불투명도·크기만 바꿉니다.
  */
 @Composable
-fun HalftoneArt(shape: ArtShape, modifier: Modifier = Modifier, dotColor: Color = GoyoColor.Accent) {
-    Canvas(modifier) { drawHalftone(shape, Rect(Offset.Zero, size), dotColor) }
+fun HalftoneArt(
+    shape: ArtShape,
+    modifier: Modifier = Modifier,
+    dotColor: Color = GoyoColor.Accent,
+    bodyColor: Color = GoyoColor.Black,
+    boltColor: Color = GoyoColor.Black,
+) {
+    Canvas(modifier) { drawHalftone(shape, Rect(Offset.Zero, size), dotColor, bodyColor, boltColor) }
 }
 
-fun DrawScope.drawHalftone(shape: ArtShape, bounds: Rect, dotColor: Color = GoyoColor.Accent) {
+/** [bodyColor]·[boltColor]: 라벤더 위에서는 검정, 어두운 바탕(목록의 작은 커버)에서는 회색 몸통·라벤더 번개 */
+fun DrawScope.drawHalftone(
+    shape: ArtShape,
+    bounds: Rect,
+    dotColor: Color = GoyoColor.Accent,
+    bodyColor: Color = GoyoColor.Black,
+    boltColor: Color = GoyoColor.Black,
+) {
     val body = when (shape) {
         ArtShape.DISC -> Path().apply { addOval(bounds) }
         ArtShape.CLOUD -> cloudPath(bounds)
         else -> cloudPath(bounds.copy(bottom = bounds.top + bounds.height * 0.72f))
     }
     val b = body.getBounds()
-    drawPath(body, GoyoColor.Black)
+    drawPath(body, bodyColor)
     clipPath(body) {
         // 시안 SVG와 같은 규칙: 점 간격은 그림 크기의 약 3%(3.2~5dp), 반지름은 간격의 27%
         // 마스크는 (0.32, 0.30)에서 반지름 0.75 원형: 불투명도 1 → 0.45(중간) → 0(끝)
@@ -70,7 +83,7 @@ fun DrawScope.drawHalftone(shape: ArtShape, bounds: Rect, dotColor: Color = Goyo
         3 -> listOf(-0.3f to 0.75f, 0f to 0.95f, 0.3f to 0.75f)
         else -> emptyList()
     }
-    bolts.forEach { (dx, scale) -> drawPath(boltPath(bounds, dx, scale), GoyoColor.Black) }
+    bolts.forEach { (dx, scale) -> drawPath(boltPath(bounds, dx, scale), boltColor) }
 }
 
 private fun cloudPath(r: Rect): Path {
