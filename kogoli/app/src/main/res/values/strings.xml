@@ -228,7 +228,7 @@
     <string name="setup_body">평소 잠드는 시간과 일어나는 시간을 알려주세요. 나중에 바꿀 수 있어요.</string>
     <string name="setup_bed">취침</string>
     <string name="setup_wake">기상</string>
-    <string name="setup_daily">취침 10분 전인 %1$s에 알림을 드려요.</string>
+    <string name="setup_daily">취침 10분 전인 %1$s에 측정 시작 알림을 드려요.</string>
     <string name="setup_same">취침과 기상 시간이 같아요</string>
     <string name="setup_scheduled_body">취침 시간부터 기상 시간까지 측정해요. 아직 깨어 있어도 코골이만 기록해요.</string>
     <string name="setup_on_snore_body">대기하다가 코골이가 들리는 순간부터 기록해요.</string>
