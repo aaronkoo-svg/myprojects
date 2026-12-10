@@ -1,5 +1,6 @@
 package com.goyo.app.ui.onboarding
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.stringResource
 import com.goyo.app.R
 import android.Manifest
@@ -115,10 +116,14 @@ private fun Progress(step: Int, onAccent: Boolean) {
 @Composable
 private fun IntroStep(onNext: () -> Unit) {
     val type = LocalGoyoType.current
-    Column(Modifier.fillMaxSize().background(GoyoColor.Black)) {
+    // 세로로 짧은 폰: 넘치면 스크롤([시작하기]가 화면 밖으로 밀리지 않게)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(GoyoColor.Black)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
         Column(Modifier.fillMaxWidth().background(GoyoColor.Accent).statusBarsPadding()) {
             Box(Modifier.padding(horizontal = ScreenPadding)) { Progress(0, onAccent = true) }
-            Box(Modifier.fillMaxWidth().height(300.dp).clipToBounds().padding(horizontal = ScreenPadding)) {
+            // 세로로 짧은 폰에서는 그림을 낮춰 [시작하기]가 밀려나지 않게
+            val artH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.38f).coerceIn(190f, 300f).dp
+            Box(Modifier.fillMaxWidth().height(artH).clipToBounds().padding(horizontal = ScreenPadding)) {
                 Canvas(Modifier.fillMaxSize()) {
                     val d = size.width * 0.58f
                     drawHalftone(ArtShape.DISC, Rect(Offset(-size.width * 0.12f - ScreenPadding.toPx(), 10.dp.toPx()), Size(d, d)))
@@ -148,6 +153,7 @@ private fun IntroStep(onNext: () -> Unit) {
             Spacer(Modifier.weight(1f))
             PrimaryButton(stringResource(R.string.intro_start), onNext)
         }
+    }
     }
 }
 

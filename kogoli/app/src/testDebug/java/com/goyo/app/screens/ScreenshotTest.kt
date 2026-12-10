@@ -445,6 +445,148 @@ class ScreenshotTest {
         }
     }
 
+    // ---- 여러 해상도: 세로로 짧은 폰(360×640), 작은 폰(320×568), 글자 크게(1.3배) ----
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSStandby() {
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
+        shoot("size-s-standby") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSMeasuring() {
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
+        shoot("size-s-measuring") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSSoundCheck() {
+        shoot("size-s-soundcheck") {
+            com.goyo.app.ui.soundcheck.SoundCheckContent(
+                state = com.goyo.app.audio.LiveState(running = true, ready = true, verdict = com.goyo.app.audio.Verdict.SNORE, snoreScore = 0.86f, levels = List(32) { i -> LevelBar(if (i in 20..26) 0.7f else 0.1f, i in 20..26) }, heard = 4, wouldRecord = true, backgroundDb = -63f),
+                measuringNow = false, hasMic = true, onAllowMic = {}, onBack = {},
+            )
+        }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSIntro() {
+        shoot("size-s-intro", waitForText = "하룻밤을") { OnboardingScreen(onDone = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSSetup() {
+        shoot("size-s-setup", waitForText = "언제 측정할까요") { SetupScreen(onDone = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSBattery() {
+        shoot("size-s-battery") { com.goyo.app.ui.onboarding.BatteryStep(onNext = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSHome() {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        shoot("size-s-home", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
+    fun sizeSSplash() {
+        shoot("size-s-splash") { SplashScreen() }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMStandby() {
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
+        shoot("size-m-standby") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMMeasuring() {
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
+        shoot("size-m-measuring") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMSoundCheck() {
+        shoot("size-m-soundcheck") {
+            com.goyo.app.ui.soundcheck.SoundCheckContent(
+                state = com.goyo.app.audio.LiveState(running = true, ready = true, verdict = com.goyo.app.audio.Verdict.SNORE, snoreScore = 0.86f, levels = List(32) { i -> LevelBar(if (i in 20..26) 0.7f else 0.1f, i in 20..26) }, heard = 4, wouldRecord = true, backgroundDb = -63f),
+                measuringNow = false, hasMic = true, onAllowMic = {}, onBack = {},
+            )
+        }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMIntro() {
+        shoot("size-m-intro", waitForText = "하룻밤을") { OnboardingScreen(onDone = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMSetup() {
+        shoot("size-m-setup", waitForText = "언제 측정할까요") { SetupScreen(onDone = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMBattery() {
+        shoot("size-m-battery") { com.goyo.app.ui.onboarding.BatteryStep(onNext = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMHome() {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        shoot("size-m-home", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
+    fun sizeMSplash() {
+        shoot("size-m-splash") { SplashScreen() }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h740dp-xhdpi")
+    fun sizeFontStandby() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.STANDBY, bedAt = now + 32 * 60_000, wakeAt = now + 8 * 3_600_000, backgroundDb = -63f))
+        shoot("size-f-standby") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h740dp-xhdpi")
+    fun sizeFontMeasuring() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        val now = System.currentTimeMillis()
+        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
+        shoot("size-f-measuring") { MeasureScreen(onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h740dp-xhdpi")
+    fun sizeFontSoundCheck() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        shoot("size-f-soundcheck") {
+            com.goyo.app.ui.soundcheck.SoundCheckContent(
+                state = com.goyo.app.audio.LiveState(running = true, ready = true, verdict = com.goyo.app.audio.Verdict.SNORE, snoreScore = 0.86f, levels = List(32) { i -> LevelBar(if (i in 20..26) 0.7f else 0.1f, i in 20..26) }, heard = 4, wouldRecord = true, backgroundDb = -63f),
+                measuringNow = false, hasMic = true, onAllowMic = {}, onBack = {},
+            )
+        }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h740dp-xhdpi")
+    fun sizeFontBattery() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        shoot("size-f-battery") { com.goyo.app.ui.onboarding.BatteryStep(onNext = {}) }
+    }
+
+    @Test @Config(qualifiers = "ko-w360dp-h740dp-xhdpi")
+    fun sizeFontSetup() {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        shoot("size-f-setup", waitForText = "언제 측정할까요") { SetupScreen(onDone = {}) }
+    }
+
     @Composable
     private fun ReportFor(id: Long) {
         val nav = rememberNavController()

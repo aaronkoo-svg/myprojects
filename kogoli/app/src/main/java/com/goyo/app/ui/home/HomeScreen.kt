@@ -182,7 +182,10 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.home_measure_time), style = type.label, color = GoyoColor.Black)
-                        Text(range, style = if (com.goyo.app.util.Formats.twelveHour) type.numberLarge.copy(fontSize = type.numberLarge.fontSize * 0.62f) else type.numberLarge, color = GoyoColor.Black, maxLines = 1, softWrap = false)
+                        // 12시간제·좁은 폰(360dp 미만)은 글자를 줄여 [바꾸기]와 겹치지 않게
+                        val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+                        val rangeScale = (if (com.goyo.app.util.Formats.twelveHour) 0.62f else 1f) * (if (narrow) 0.78f else 1f)
+                        Text(range, style = type.numberLarge.copy(fontSize = type.numberLarge.fontSize * rangeScale), color = GoyoColor.Black, maxLines = 1, softWrap = false)
                         // 매일 오는 건 알림이고, 눌러야 시작된다는 걸 보여 줍니다
                         val sub = when {
                             s.repeatDays.isEmpty() -> stringResource(R.string.home_reminder_off)

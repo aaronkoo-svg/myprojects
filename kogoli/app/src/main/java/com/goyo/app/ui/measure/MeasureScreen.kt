@@ -1,5 +1,9 @@
 package com.goyo.app.ui.measure
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -144,8 +148,12 @@ fun MeasureScreen(
                 }
             },
     ) {
+        // 세로로 짧은 폰: 원을 줄이고, 그래도 넘치면 스크롤(종료 버튼이 잘리지 않게)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        val ringScale = (maxHeight / 760.dp).coerceIn(0.72f, 1f)
+        val compact = maxHeight < 720.dp
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
+            Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +178,7 @@ fun MeasureScreen(
                     color = accent,
                 )
             }
-            Spacer(Modifier.height(40.dp))
+            Spacer(Modifier.height(if (compact) 20.dp else 40.dp))
             ClockRing(
                 clock = Formats.clockBig(now),
                 second = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).second,
@@ -180,8 +188,9 @@ fun MeasureScreen(
                     else -> stringResource(R.string.measure_wake, Formats.clock(status.wakeAt))
                 },
                 measuring = measuring,
+                scale = ringScale,
             )
-            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.height(if (compact) 18.dp else 36.dp))
             if (measuring) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatBlock(Formats.elapsed(now - (status.measureStartedAt ?: now)), stringResource(R.string.measure_elapsed))
@@ -200,7 +209,7 @@ fun MeasureScreen(
                     },
                     color = if (status.audioGap || !status.classifierReady) GoyoColor.Text2 else GoyoColor.Accent,
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
                 Text(
                     stringResource(R.string.measure_standby_note),
                     style = type.body,
@@ -209,7 +218,7 @@ fun MeasureScreen(
                 )
                 // 정한 시간 방식: 취침 시각보다 일찍 잠들면 그 사이 코골이가 빠지니 지금부터 기록할 수 있게
                 if (status.mode == MeasureMode.SCHEDULED) {
-                    Spacer(Modifier.height(44.dp))
+                    Spacer(Modifier.height(if (compact) 22.dp else 44.dp))
                     // 색을 꽉 채운 버튼(글자 길이만큼)
                     com.goyo.app.ui.components.PrimaryButton(
                         stringResource(R.string.measure_now_btn),
@@ -233,6 +242,7 @@ fun MeasureScreen(
                 color = GoyoColor.Text2,
             )
             Spacer(Modifier.height(16.dp))
+        }
         }
         if (dimmed) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
     }
@@ -269,7 +279,17 @@ fun MeasureScreen(
 internal enum class SecondsStyle { TEXT, HAND, FILL }
 
 @Composable
-internal fun ClockRing(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.FILL) {
+internal fun ClockRing(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.FILL, scale: Float = 1f) {
+    // 짧은 화면에서는 그림 전체(점·글자)를 같이 줄임
+    Box(Modifier.size(260.dp * scale), contentAlignment = Alignment.Center) {
+        Box(Modifier.requiredSize(260.dp).graphicsLayer(scaleX = scale, scaleY = scale)) {
+            ClockRingContent(clock, second, caption, measuring, style)
+        }
+    }
+}
+
+@Composable
+private fun ClockRingContent(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle) {
     val type = LocalGoyoType.current
     val dotColor = if (measuring) GoyoColor.Accent else GoyoColor.Text2
     val dimDot = dotColor.copy(alpha = 0.28f)

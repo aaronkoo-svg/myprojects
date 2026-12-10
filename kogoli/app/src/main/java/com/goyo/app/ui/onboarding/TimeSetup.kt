@@ -100,7 +100,7 @@ private fun TimeBlock(label: String, time: LocalTime, modifier: Modifier, onClic
             Icon(GoyoIcon.CHEVRON_DOWN, GoyoColor.Black, size = 18.dp)
         }
         Spacer(Modifier.height(8.dp))
-        Text(com.goyo.app.util.Formats.clock(time), style = type.numberLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = type.numberLarge.fontSize * (if (com.goyo.app.util.Formats.twelveHour) 0.62f else 1f)), maxLines = 1, color = GoyoColor.Black)
+        Text(com.goyo.app.util.Formats.clock(time), style = type.numberLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Black, fontSize = type.numberLarge.fontSize * (if (com.goyo.app.util.Formats.twelveHour) 0.62f else 1f) * (if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360) 0.8f else 1f)), maxLines = 1, softWrap = false, color = GoyoColor.Black)
     }
 }
 

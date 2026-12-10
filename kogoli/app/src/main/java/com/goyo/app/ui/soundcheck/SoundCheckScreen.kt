@@ -1,5 +1,7 @@
 package com.goyo.app.ui.soundcheck
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.goyo.app.R
@@ -85,8 +87,10 @@ fun SoundCheckScreen(onBack: () -> Unit, vm: SoundCheckViewModel = hiltViewModel
 @Composable
 fun SoundCheckContent(state: LiveState, measuringNow: Boolean, hasMic: Boolean, onAllowMic: () -> Unit, onBack: () -> Unit) {
     val type = LocalGoyoType.current
+    // 세로로 짧은 폰: 넘치면 스크롤(아래 칩·안내가 잘리지 않게)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(GoyoColor.Black).statusBarsPadding().navigationBarsPadding()) {
     Column(
-        Modifier.fillMaxSize().background(GoyoColor.Black).statusBarsPadding().navigationBarsPadding().padding(horizontal = ScreenPadding),
+        Modifier.fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = ScreenPadding),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -124,6 +128,7 @@ fun SoundCheckContent(state: LiveState, measuringNow: Boolean, hasMic: Boolean, 
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(bottom = 24.dp),
         )
+    }
     }
 }
 
