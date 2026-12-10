@@ -47,6 +47,7 @@ import com.goyo.detector.Intensity
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -161,6 +162,18 @@ class ScreenshotTest {
         org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         seed()
         shoot("02-home", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
+    }
+
+    @Test fun homeNoReminderTonight() {
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        seed()
+        runBlocking {
+            val bed = settings.settings.first().times.bed
+            val all = java.time.DayOfWeek.entries.toSet()
+            val tonight = com.goyo.app.service.BedtimeScheduler.nextBedtime(java.time.ZonedDateTime.now(), bed, all)!!.dayOfWeek
+            settings.setRepeatDays(all - tonight)
+        }
+        shoot("02b-home-no-reminder", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
     }
 
     @Test fun measuring() {

@@ -108,6 +108,7 @@
     <string name="home_start">측정 시작</string>
     <string name="home_test">측정 테스트</string>
     <string name="home_hint_off">알림이 꺼져 있어 직접 켜야 해요</string>
+    <string name="home_hint_not_today">오늘은 취침 알림이 없어요</string>
     <string name="home_hint_reminder">안 켜면 %1$s에 알려 드려요</string>
     <string name="home_hint_daily">매일 밤 한 번 켜 주세요</string>
     <string name="home_hint_charge">%1$s · 충전기에 연결해 두세요</string>

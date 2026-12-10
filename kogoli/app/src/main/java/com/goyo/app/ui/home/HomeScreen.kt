@@ -122,6 +122,12 @@ fun HomeScreen(
         }
     }
     var lowBattery by remember { mutableStateOf<Int?>(null) }
+    // 다가오는 취침이 알림 요일이 아니면(예: 평일만 켰는데 토요일) 오늘은 알림이 없음
+    val reminderTonight = remember(nowOverride, s.times.bed, s.repeatDays) {
+        val nowZ = java.time.ZonedDateTime.now().let { z -> nowOverride?.let { z.with(it) } ?: z }
+        com.goyo.app.service.BedtimeScheduler.nextBedtime(nowZ, s.times.bed, s.repeatDays) ==
+            com.goyo.app.service.BedtimeScheduler.nextBedtime(nowZ, s.times.bed, java.time.DayOfWeek.entries.toSet())
+    }
     // 측정 시작: 취침까지 2시간 넘게 남았으면 한 번 묻고, 아니면 바로
     fun proceedStart() {
         val wait = HomeViewModel.minutesUntilBed((nowOverride ?: LocalTime.now()), s.times.bed, s.times.wake)
@@ -230,7 +236,11 @@ fun HomeScreen(
                         SecondaryButton(stringResource(R.string.home_test), onSoundCheck, height = 60.dp)
                     }
                     // 매일 한 번 켜야 한다는 걸 버튼 바로 아래에서
-                    val reminder = if (s.repeatDays.isEmpty() || !notificationsOn) stringResource(R.string.home_hint_off) else stringResource(R.string.home_hint_reminder, com.goyo.app.util.Formats.clock(s.times.bed.minusMinutes(10)))
+                    val reminder = when {
+                        s.repeatDays.isEmpty() || !notificationsOn -> stringResource(R.string.home_hint_off)
+                        !reminderTonight -> stringResource(R.string.home_hint_not_today)
+                        else -> stringResource(R.string.home_hint_reminder, com.goyo.app.util.Formats.clock(s.times.bed.minusMinutes(10)))
+                    }
                     Hint(
                         stringResource(R.string.home_hint_daily),
                         if (charging) reminder else stringResource(R.string.home_hint_charge, reminder),
@@ -295,7 +305,7 @@ fun HomeScreen(
         EarlyStartDialog(
             waitMinutes = wait,
             bed = s.times.bed,
-            reminderOn = notificationsOn && s.repeatDays.isNotEmpty(),
+            reminderOn = notificationsOn && s.repeatDays.isNotEmpty() && reminderTonight,
             onStart = { confirmEarly = null; vm.start(context.findActivity(), onOpenMeasure) },
             onDismiss = { confirmEarly = null },
         )

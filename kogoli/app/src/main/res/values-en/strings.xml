@@ -108,6 +108,7 @@
     <string name="home_start">Start</string>
     <string name="home_test">Test</string>
     <string name="home_hint_off">Notifications are off, so start it yourself</string>
+    <string name="home_hint_not_today">No bedtime reminder tonight</string>
     <string name="home_hint_reminder">Reminder at %1$s if you forget</string>
     <string name="home_hint_daily">Start it once every night</string>
     <string name="home_hint_charge">%1$s · Plug it in</string>
