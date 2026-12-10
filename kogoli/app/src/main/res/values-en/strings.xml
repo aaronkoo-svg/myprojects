@@ -100,8 +100,6 @@
     <string name="home_tonight">Tonight</string>
     <string name="home_measure_time">Measuring time</string>
     <string name="home_reminder_off">Reminder off · Start it yourself</string>
-    <string name="home_notif_off">Notifications off · Start it yourself</string>
-    <string name="home_reminder_on">Reminder %1$s around %2$s</string>
     <string name="home_change">Change</string>
     <string name="home_open_measure">Open measuring screen</string>
     <string name="home_keeps_recording">Keeps recording with the screen off</string>

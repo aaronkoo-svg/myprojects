@@ -186,14 +186,6 @@ fun HomeScreen(
                         val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
                         val rangeScale = (if (com.goyo.app.util.Formats.twelveHour) 0.62f else 1f) * (if (narrow) 0.78f else 1f)
                         Text(range, style = type.numberLarge.copy(fontSize = type.numberLarge.fontSize * rangeScale), color = GoyoColor.Black, maxLines = 1, softWrap = false)
-                        // 매일 오는 건 알림이고, 눌러야 시작된다는 걸 보여 줍니다
-                        val sub = when {
-                            s.repeatDays.isEmpty() -> stringResource(R.string.home_reminder_off)
-                            !notificationsOn -> stringResource(R.string.home_notif_off)
-                            else -> stringResource(R.string.home_reminder_on, Labels.repeat(context, s.repeatDays), com.goyo.app.util.Formats.clock(s.times.bed.minusMinutes(10)))
-                        }
-                        // 알림이 꺼져 있으면 앱을 열 때 한 번 권한 창으로 묻고, 여기는 안내 문구만
-                        Text(sub, style = type.caption.copy(fontWeight = FontWeight.SemiBold), color = GoyoColor.Black)
                     }
                     SmallPill(stringResource(R.string.home_change), onChangeSetup)
                 }
