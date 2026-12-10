@@ -230,7 +230,7 @@
     <string name="setup_body">Tell us when you usually go to bed and wake up. You can change this later.</string>
     <string name="setup_bed">Bedtime</string>
     <string name="setup_wake">Wake up</string>
-    <string name="setup_daily">We\'ll remind you at %1$s, 10 minutes before bedtime. Tap [Start] once every night.</string>
+    <string name="setup_daily">We\'ll remind you at %1$s, 10 minutes before bedtime.</string>
     <string name="setup_same">Bedtime and wake time are the same</string>
     <string name="setup_scheduled_body">Measures from bedtime to wake time. Even if you\'re still awake, only snoring is recorded.</string>
     <string name="setup_on_snore_body">Waits and starts recording the moment snoring is heard.</string>
