@@ -49,4 +49,14 @@ class NightController @Inject constructor(
 
     fun stop() = RecordingService.stop(context)
 
+    /**
+     * 취침·기상 시간을 바꿨을 때: 켜 둔 측정이 새 시간으로 보면 아직 취침 전이면 끔
+     * (홈이 "오늘 밤 아직 안 켰어요"로 돌아가고, 다시 [측정 시작]을 누르면 새 시간으로 켜짐).
+     * 이미 새 측정 시간 안이면 그대로 둠.
+     */
+    fun onTimesChanged(bed: java.time.LocalTime, wake: java.time.LocalTime) {
+        if (!status.status.value.phase.isRunning) return
+        if (!com.goyo.app.ui.home.isWithin(java.time.LocalTime.now(), bed, wake)) RecordingService.stop(context)
+    }
+
 }

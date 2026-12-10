@@ -62,7 +62,7 @@ fun TimeAndModeSetup(
     }
     // 매일 밤 한 번 켜야 한다는 걸 처음부터
     Text(
-        stringResource(R.string.setup_daily),
+        stringResource(R.string.setup_daily, com.goyo.app.util.Formats.clock(bed.minusMinutes(10))),
         style = type.bodySmall,
         color = GoyoColor.Text2,
         modifier = Modifier.padding(top = 10.dp),

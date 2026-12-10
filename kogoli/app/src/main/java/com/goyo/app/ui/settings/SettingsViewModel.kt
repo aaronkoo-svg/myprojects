@@ -24,6 +24,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
+    private val controller: com.goyo.app.service.NightController,
     private val repository: NightRepository,
     private val billing: BillingManager,
     private val exporter: com.goyo.app.data.LabelExporter,
@@ -36,8 +37,8 @@ class SettingsViewModel @Inject constructor(
     val state: StateFlow<Settings?> = settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val billingState: StateFlow<BillingManager.State> = billing.state
 
-    fun setBed(t: LocalTime) = edit { settings.setBed(t) }
-    fun setWake(t: LocalTime) = edit { settings.setWake(t) }
+    fun setBed(t: LocalTime) = edit { settings.setBed(t); settings.current().times.let { controller.onTimesChanged(it.bed, it.wake) } }
+    fun setWake(t: LocalTime) = edit { settings.setWake(t); settings.current().times.let { controller.onTimesChanged(it.bed, it.wake) } }
     fun setMode(m: MeasureMode) = edit { settings.setMode(m) }
     fun setRepeat(days: Set<DayOfWeek>) = edit { settings.setRepeatDays(days) }
     fun setSensitivity(level: com.goyo.detector.Sensitivity) = viewModelScope.launch { settings.setSensitivity(level) }

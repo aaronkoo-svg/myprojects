@@ -21,11 +21,12 @@ import javax.inject.Inject
 class SetupViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settings: SettingsRepository,
+    private val controller: com.goyo.app.service.NightController,
 ) : ViewModel() {
     val state: StateFlow<Settings?> = settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun setBed(t: LocalTime) = edit { settings.setBed(t) }
-    fun setWake(t: LocalTime) = edit { settings.setWake(t) }
+    fun setBed(t: LocalTime) = edit { settings.setBed(t); settings.current().times.let { controller.onTimesChanged(it.bed, it.wake) } }
+    fun setWake(t: LocalTime) = edit { settings.setWake(t); settings.current().times.let { controller.onTimesChanged(it.bed, it.wake) } }
     fun setMode(m: MeasureMode) = edit { settings.setMode(m) }
 
     fun finishOnboarding(onDone: () -> Unit) = viewModelScope.launch {
