@@ -141,13 +141,9 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
             // 요약 숫자는 모두 흰색(라벤더는 들을 수 있는 시각·지금 상태에만)
             Row(Modifier.fillMaxWidth()) {
                 StatColumn(stringResource(R.string.report_snoring), "${s.snoreMinutes}", stringResource(R.string.unit_min), Modifier.weight(1f))
-                if (interrupted) {
-                    StatColumn(stringResource(R.string.report_measured), Labels.hoursMinutes(s.baseMinutes), null, Modifier.weight(1f))
-                    StatColumn(stringResource(R.string.report_interrupted), "${s.interruptedMinutes.toInt()}", stringResource(R.string.unit_min), Modifier.weight(1f))
-                } else {
-                    StatColumn(stringResource(R.string.report_ratio), "${s.ratioPercent}", "%", Modifier.weight(1f))
-                    StatColumn(stringResource(R.string.report_loudest), s.loudestAt?.let { Formats.clockBig(it) } ?: "-", null, Modifier.weight(1f))
-                }
+                // 끊긴 밤도 같은 3칸(측정된 시간·끊긴 시간은 위 끊김 카드에 나옴)
+                StatColumn(stringResource(R.string.report_ratio), "${s.ratioPercent}", "%", Modifier.weight(1f))
+                StatColumn(stringResource(R.string.report_loudest), s.loudestAt?.let { Formats.clockBig(it) } ?: "-", null, Modifier.weight(1f))
             }
         }
 
