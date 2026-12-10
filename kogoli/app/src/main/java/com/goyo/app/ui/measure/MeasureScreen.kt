@@ -52,6 +52,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import com.goyo.app.ui.components.ArtShape
+import com.goyo.app.ui.components.drawHalftone
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -266,26 +268,39 @@ fun MeasureScreen(
 /** 초를 보여 주는 방식: 숫자 / 점 하나가 돈다 / 점이 차오른다 */
 internal enum class SecondsStyle { TEXT, HAND, FILL }
 
+/** 숨 쉬는 효과(시안 비교용): 없음 / 시계 뒤 망점 원 / 바깥 점 밝기 */
+internal enum class BreathStyle { NONE, HALFTONE, RING }
+
 @Composable
-internal fun ClockRing(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.FILL, scale: Float = 1f) {
+internal fun ClockRing(
+    clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.FILL, scale: Float = 1f,
+    breathStyle: BreathStyle = BreathStyle.NONE, breath: Float = 0f,
+) {
     // 짧은 화면에서는 그림 전체(점·글자)를 같이 줄임
     Box(Modifier.size(260.dp * scale), contentAlignment = Alignment.Center) {
         Box(Modifier.requiredSize(260.dp).graphicsLayer(scaleX = scale, scaleY = scale)) {
-            ClockRingContent(clock, second, caption, measuring, style)
+            ClockRingContent(clock, second, caption, measuring, style, breathStyle, breath)
         }
     }
 }
 
 @Composable
-private fun ClockRingContent(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle) {
+private fun ClockRingContent(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle, breathStyle: BreathStyle, breath: Float) {
     val type = LocalGoyoType.current
-    val dotColor = if (measuring) GoyoColor.Accent else GoyoColor.Text2
-    val dimDot = dotColor.copy(alpha = 0.28f)
+    val ringAlpha = if (breathStyle == BreathStyle.RING) 0.3f + 0.7f * breath else 1f
+    val dotColor = (if (measuring) GoyoColor.Accent else GoyoColor.Text2).let { it.copy(alpha = it.alpha * ringAlpha) }
+    val dimDot = dotColor.copy(alpha = 0.28f * ringAlpha)
     val ringColor = if (measuring) GoyoColor.Accent35 else GoyoColor.Divider
     Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val c = center
             val outer = size.minDimension / 2 - 4.dp.toPx()
+            if (breathStyle == BreathStyle.HALFTONE) {
+                // 들숨에 커지고 날숨에 작아지는 옅은 망점 원(앱의 망점 그림과 같은 규칙)
+                val r = (outer - 22.dp.toPx()) * (0.72f + 0.28f * breath)
+                val tint = (if (measuring) GoyoColor.Accent else GoyoColor.Text2).copy(alpha = 0.16f + 0.2f * breath)
+                drawHalftone(ArtShape.DISC, androidx.compose.ui.geometry.Rect(c, r), dotColor = tint, bodyColor = Color.Transparent)
+            }
             // 바깥 점 60개 = 1분. 12시 방향이 0초
             val n = 60
             for (i in 0 until n) {
