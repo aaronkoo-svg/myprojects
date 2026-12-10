@@ -28,6 +28,7 @@ class SetupViewModel @Inject constructor(
     fun setBed(t: LocalTime) = edit { settings.setBed(t); settings.current().times.let { controller.onTimesChanged(it.bed, it.wake) } }
     fun setWake(t: LocalTime) = edit { settings.setWake(t); settings.current().times.let { controller.onTimesChanged(it.bed, it.wake) } }
     fun setMode(m: MeasureMode) = edit { settings.setMode(m) }
+    fun setRepeat(days: Set<java.time.DayOfWeek>) = edit { settings.setRepeatDays(days) }
 
     fun finishOnboarding(onDone: () -> Unit) = viewModelScope.launch {
         settings.setOnboardingDone()

@@ -1,5 +1,7 @@
 package com.goyo.app.ui.onboarding
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.res.stringResource
 import com.goyo.app.R
 import androidx.compose.foundation.background
@@ -53,6 +55,8 @@ fun TimeAndModeSetup(
     onBed: (LocalTime) -> Unit,
     onWake: (LocalTime) -> Unit,
     onMode: (MeasureMode) -> Unit,
+    repeatDays: Set<java.time.DayOfWeek> = java.time.DayOfWeek.entries.toSet(),
+    onRepeat: (Set<java.time.DayOfWeek>) -> Unit = {},
 ) {
     val type = LocalGoyoType.current
     var picking by remember { mutableStateOf<String?>(null) }
@@ -60,15 +64,40 @@ fun TimeAndModeSetup(
         TimeBlock(stringResource(R.string.setup_bed), bed, Modifier.weight(1f)) { picking = "bed" }
         TimeBlock(stringResource(R.string.setup_wake), wake, Modifier.weight(1f)) { picking = "wake" }
     }
-    // 매일 밤 한 번 켜야 한다는 걸 처음부터
+    // 매일 밤 한 번 켜야 한다는 걸 처음부터(알림 요일이 없으면 직접 켜야 한다고)
     Text(
-        stringResource(R.string.setup_daily, com.goyo.app.util.Formats.clock(bed.minusMinutes(10))),
+        if (repeatDays.isEmpty()) stringResource(R.string.home_reminder_off) else stringResource(R.string.setup_daily, com.goyo.app.util.Formats.clock(bed.minusMinutes(10))),
         style = type.bodySmall,
         color = GoyoColor.Text2,
         modifier = Modifier.padding(top = 10.dp),
     )
     if (bed == wake) {
         Text(stringResource(R.string.setup_same), style = type.caption, color = GoyoColor.Accent, modifier = Modifier.padding(top = 8.dp))
+    }
+
+    // 취침 알림 요일: 7칸을 한 줄로(고른 요일만 라벤더)
+    Spacer(Modifier.height(32.dp))
+    Text(stringResource(R.string.settings_repeat), style = type.section.copy(fontSize = type.section.fontSize * 1.1f), color = GoyoColor.Text)
+    Spacer(Modifier.height(12.dp))
+    val order = listOf(
+        java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY, java.time.DayOfWeek.THURSDAY,
+        java.time.DayOfWeek.FRIDAY, java.time.DayOfWeek.SATURDAY, java.time.DayOfWeek.SUNDAY,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        order.forEach { d ->
+            val on = d in repeatDays
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .then(if (on) Modifier.background(GoyoColor.Accent) else Modifier.border(1.dp, GoyoColor.BorderMuted, RoundedCornerShape(12.dp)))
+                    .toggleable(value = on, role = Role.Checkbox, onValueChange = { onRepeat(if (on) repeatDays - d else repeatDays + d) }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(com.goyo.app.ui.Labels.dayShort(d), style = type.bodySmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = if (on) GoyoColor.Black else GoyoColor.Text2)
+            }
+        }
     }
 
     when (picking) {

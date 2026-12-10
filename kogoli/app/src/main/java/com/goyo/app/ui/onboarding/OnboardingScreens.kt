@@ -255,7 +255,7 @@ private fun TimeStep(vm: SetupViewModel, onDone: () -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     val settings = s ?: return
     SetupLayout(step = 3, button = stringResource(R.string.setup_done), onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
-        TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
+        TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode, settings.repeatDays, vm::setRepeat)
     }
 }
 
@@ -265,7 +265,7 @@ fun SetupScreen(onDone: () -> Unit, vm: SetupViewModel = hiltViewModel()) {
     val s by vm.state.collectAsStateWithLifecycle()
     val settings = s ?: return
     SetupLayout(step = null, button = stringResource(R.string.setup_done), onButton = { if (settings.times.bed != settings.times.wake) onDone() }) {
-        TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode)
+        TimeAndModeSetup(settings.times.bed, settings.times.wake, settings.mode, vm::setBed, vm::setWake, vm::setMode, settings.repeatDays, vm::setRepeat)
     }
 }
 
