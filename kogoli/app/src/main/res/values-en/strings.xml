@@ -116,7 +116,7 @@
     <string name="home_last_night">Last night</string>
     <string name="home_first_time">First time?</string>
     <string name="home_tip_distance">Place the phone 30–50 cm from your head</string>
-    <string name="home_tip_mic">Bottom of the phone (charging port) toward your face, plugged in</string>
+    <string name="home_tip_mic">Charge it with the bottom (charging port) toward your face</string>
     <string name="home_tip_filter">Fan and TV sounds are filtered out</string>
     <string name="home_early_on">Start now</string>
     <string name="home_early_wait">Wait for reminder</string>
@@ -134,8 +134,6 @@
     <string name="home_week_avg">Avg %1$d</string>
     <string name="home_week_desc">This week\'s scores: %1$s</string>
     <string name="no_record">no record</string>
-    <string name="home_week_on">On</string>
-    <string name="home_week_today">Today</string>
     <plurals name="hours_only">
         <item quantity="one">%1$d hour</item>
         <item quantity="other">%1$d hours</item>

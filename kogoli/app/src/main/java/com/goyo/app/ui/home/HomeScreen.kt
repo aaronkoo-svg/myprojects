@@ -448,7 +448,6 @@ private fun WeekChart(days: List<WeekDay>, tonight: TonightState? = null) {
                                 .then(if (on) Modifier.border(2.dp, GoyoColor.Accent, RoundedCornerShape(4.dp)) else Modifier.dashedBorder(GoyoColor.Accent, 4.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(if (on) stringResource(R.string.home_week_on) else stringResource(R.string.home_week_today), style = type.label, color = if (on) GoyoColor.Accent else GoyoColor.Text2, textAlign = TextAlign.Center)
                         }
                     }
                     d.isToday -> Box(Modifier.fillMaxWidth().height(58.dp).dashedBorder(GoyoColor.Accent, 4.dp))
@@ -459,7 +458,12 @@ private fun WeekChart(days: List<WeekDay>, tonight: TonightState? = null) {
                 Text(
                     Labels.dayShort(d.date.dayOfWeek),
                     style = type.label.copy(fontSize = type.label.fontSize * 1.2f),
-                    color = if (d.isToday || d.isYesterday) GoyoColor.Text else GoyoColor.Text2,
+                    // 오늘은 요일만 라벤더로(점선 상자 안은 비움)
+                    color = when {
+                        d.isToday -> GoyoColor.Accent
+                        d.isYesterday -> GoyoColor.Text
+                        else -> GoyoColor.Text2
+                    },
                 )
             }
         }

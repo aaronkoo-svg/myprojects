@@ -106,7 +106,6 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Item(stringResource(R.string.settings_sensitivity), Labels.sensitivity(context, settings.sensitivity)) { dialog = Dialog.SENSITIVITY }
         Section(stringResource(R.string.settings_section_recording))
         Item(stringResource(R.string.settings_retention), if (settings.retentionDays == 0) stringResource(R.string.settings_retention_none) else pluralStringResource(R.plurals.days_count, settings.retentionDays, settings.retentionDays)) { dialog = Dialog.RETENTION }
-        Item(stringResource(R.string.settings_delete_all), null) { dialog = Dialog.DELETE }
         Section(stringResource(R.string.settings_section_improve))
         Item(stringResource(R.string.settings_export), if (labeled > 0) pluralStringResource(R.plurals.settings_export_marked, labeled, labeled) else stringResource(R.string.settings_export_none)) {
             if (labeled == 0) {
@@ -121,6 +120,8 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Item(stringResource(R.string.settings_how), null) { dialog = Dialog.HOW }
         Item(stringResource(R.string.settings_privacy), null) { dialog = Dialog.PRIVACY }
         // 개발용 빌드는 어느 커밋으로 만들었는지도 보여 줍니다
+        // 지우는 메뉴는 회색으로 맨 아래(버전 위)에
+        Item(stringResource(R.string.settings_delete_all), null, danger = true) { dialog = Dialog.DELETE }
         Item(stringResource(R.string.settings_version), if (BuildConfig.DEBUG) "${BuildConfig.VERSION_NAME} (${BuildConfig.GIT_HASH})" else BuildConfig.VERSION_NAME, onClick = null)
         if (BuildConfig.DEBUG) Item(stringResource(R.string.settings_debug), null, onClick = onOpenDebug)
         Spacer(Modifier.height(32.dp))
@@ -157,8 +158,8 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Dialog.REPEAT -> RepeatDialog(settings.repeatDays, { vm.setRepeat(it); dialog = null }, { dialog = null })
         Dialog.DELETE -> AlertDialog(
             onDismissRequest = { dialog = null },
-            confirmButton = { TextButton({ vm.deleteAllRecordings(); dialog = null }) { Text(stringResource(R.string.settings_delete_confirm), color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            confirmButton = { TextButton({ vm.deleteAllRecordings(); dialog = null }) { Text(stringResource(R.string.settings_delete_confirm), color = GoyoColor.Text2) } },
+            dismissButton = { TextButton({ dialog = null }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Accent) } },
             title = { Text(stringResource(R.string.settings_delete_title), style = type.section, color = GoyoColor.Text) },
             text = { Text(stringResource(R.string.settings_delete_text), style = type.body, color = GoyoColor.Text2) },
             containerColor = GoyoColor.Surface,
@@ -225,7 +226,7 @@ private fun Section(title: String) {
 }
 
 @Composable
-private fun Item(title: String, value: String?, onClick: (() -> Unit)?) {
+private fun Item(title: String, value: String?, danger: Boolean = false, onClick: (() -> Unit)?) {
     val type = LocalGoyoType.current
     Column {
         Row(
@@ -236,7 +237,7 @@ private fun Item(title: String, value: String?, onClick: (() -> Unit)?) {
                 .padding(vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = type.body.copy(fontSize = type.body.fontSize * 1.1f), color = GoyoColor.Text, modifier = Modifier.weight(1f))
+            Text(title, style = type.body.copy(fontSize = type.body.fontSize * 1.1f), color = if (danger) GoyoColor.Text2 else GoyoColor.Text, modifier = Modifier.weight(1f))
             if (value != null) Text(value, style = type.body, color = GoyoColor.Text2)
         }
         Divider()

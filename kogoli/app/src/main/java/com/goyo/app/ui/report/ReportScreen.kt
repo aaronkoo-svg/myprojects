@@ -234,8 +234,8 @@ fun ReportScreen(onBack: () -> Unit, onOpenSounds: (Long) -> Unit = {}, vm: Repo
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            confirmButton = { TextButton({ confirmDelete = false; vm.deleteNight(onBack) }) { Text(stringResource(R.string.report_delete), color = GoyoColor.Accent) } },
-            dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Text2) } },
+            confirmButton = { TextButton({ confirmDelete = false; vm.deleteNight(onBack) }) { Text(stringResource(R.string.report_delete), color = GoyoColor.Text2) } },
+            dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.common_cancel), color = GoyoColor.Accent) } },
             title = { Text(stringResource(R.string.report_delete_title), style = type.section, color = GoyoColor.Text) },
             text = { Text(stringResource(R.string.report_delete_text), style = type.body, color = GoyoColor.Text2) },
             containerColor = GoyoColor.Surface,
@@ -455,9 +455,10 @@ private fun Timeline(
 private fun TagCard(tags: List<String>, selected: Set<String>, onToggle: (String, Boolean) -> Unit, onAdd: () -> Unit) {
     val type = LocalGoyoType.current
     Column(
-        Modifier.fillMaxWidth().border(1.5.dp, GoyoColor.BorderMuted, RoundedCornerShape(20.dp)).padding(20.dp),
+        // 다른 부분(밤 전체·대표 소리)처럼 상자 없이 제목 + 내용
+        Modifier.fillMaxWidth(),
     ) {
-        Text(stringResource(R.string.report_tags_title), style = type.section.copy(fontSize = type.section.fontSize * 1.15f), color = GoyoColor.Text)
+        Text(stringResource(R.string.report_tags_title), style = type.section.copy(fontSize = type.section.fontSize * 1.2f), color = GoyoColor.Text)
         Text(stringResource(R.string.report_tags_hint), style = type.bodySmall, color = GoyoColor.Text2)
         Spacer(Modifier.height(16.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -287,7 +287,12 @@ fun MiniPlayer(state: PlayerState, onToggle: () -> Unit, onPrevious: () -> Unit,
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(state.title, style = type.section, color = GoyoColor.Black, maxLines = 1)
-                    Text(if (state.count > 0) androidx.compose.ui.res.stringResource(com.goyo.app.R.string.player_position, state.index + 1, state.count) else "", style = type.caption, color = GoyoColor.Black, maxLines = 1)
+                    Text(
+                        if (state.count > 0) {
+                            androidx.compose.ui.res.stringResource(com.goyo.app.R.string.player_position, state.index + 1, state.count) +
+                                (state.clip?.let { " · " + com.goyo.app.ui.Labels.clipLengthText(androidx.compose.ui.platform.LocalContext.current, it.durationMs) } ?: "")
+                        } else "",
+                        style = type.caption, color = GoyoColor.Black, maxLines = 1)
                 }
                 val dim = GoyoColor.Black.copy(alpha = 0.3f)
                 IconButton(

@@ -116,7 +116,7 @@
     <string name="home_last_night">어젯밤</string>
     <string name="home_first_time">처음이라면</string>
     <string name="home_tip_distance">폰은 머리에서 30~50cm 거리에</string>
-    <string name="home_tip_mic">폰 아랫부분(충전 단자 쪽)을 얼굴 쪽으로, 충전기에 연결</string>
+    <string name="home_tip_mic">폰 아랫부분(충전 단자 쪽)을 얼굴 쪽으로 두고 충전하기</string>
     <string name="home_tip_filter">선풍기·TV 소리는 자동으로 걸러요</string>
     <string name="home_early_on">지금 켜 두기</string>
     <string name="home_early_wait">알림 기다리기</string>
@@ -134,8 +134,6 @@
     <string name="home_week_avg">평균 %1$d점</string>
     <string name="home_week_desc">이번 주 점수: %1$s</string>
     <string name="no_record">기록 없음</string>
-    <string name="home_week_on">켜짐</string>
-    <string name="home_week_today">오늘\n밤</string>
     <plurals name="hours_only">
         <item quantity="other">%1$d시간</item>
     </plurals>

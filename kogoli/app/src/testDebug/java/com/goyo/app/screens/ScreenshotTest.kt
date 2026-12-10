@@ -323,10 +323,10 @@ class ScreenshotTest {
         androidx.compose.foundation.layout.Column {
             val clip = com.goyo.app.data.ClipEntity(1, 1, 1, 0, 10_000, "x.m4a", Intensity.MID, -40f, 0)
             com.goyo.app.ui.MiniPlayer(
-                com.goyo.app.ui.player.PlayerState(clip, true, 4_000, 10_000, "23:17 · 중", index = 2, count = 9), {}, {}, {}, {},
+                com.goyo.app.ui.player.PlayerState(clip, true, 4_000, 10_000, "23:17 · 중간 소리", index = 2, count = 9), {}, {}, {}, {},
             )
             com.goyo.app.ui.MiniPlayer(
-                com.goyo.app.ui.player.PlayerState(clip, false, 10_000, 10_000, "07:02 · 강", index = 8, count = 9), {}, {}, {}, {},
+                com.goyo.app.ui.player.PlayerState(clip, false, 10_000, 10_000, "07:02 · 큰 소리", index = 8, count = 9), {}, {}, {}, {},
             )
         }
     }
