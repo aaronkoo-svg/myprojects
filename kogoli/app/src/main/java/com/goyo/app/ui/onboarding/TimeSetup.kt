@@ -70,12 +70,6 @@ fun TimeAndModeSetup(
     if (bed == wake) {
         Text(stringResource(R.string.setup_same), style = type.caption, color = GoyoColor.Accent, modifier = Modifier.padding(top = 8.dp))
     }
-    Spacer(Modifier.height(32.dp))
-    Text(stringResource(R.string.settings_mode), style = type.section.copy(fontSize = type.section.fontSize * 1.1f), color = GoyoColor.Text)
-    Spacer(Modifier.height(12.dp))
-    ModeOption(stringResource(R.string.mode_scheduled), stringResource(R.string.setup_scheduled_body), mode == MeasureMode.SCHEDULED) { onMode(MeasureMode.SCHEDULED) }
-    Spacer(Modifier.height(12.dp))
-    ModeOption(stringResource(R.string.mode_on_snore), stringResource(R.string.setup_on_snore_body), mode == MeasureMode.ON_SNORE) { onMode(MeasureMode.ON_SNORE) }
 
     when (picking) {
         "bed" -> TimeDialog(stringResource(R.string.settings_bed_time), bed, { onBed(it); picking = null }, { picking = null })

@@ -216,18 +216,6 @@ fun MeasureScreen(
                     color = GoyoColor.Text2,
                     textAlign = TextAlign.Center,
                 )
-                // 정한 시간 방식: 취침 시각보다 일찍 잠들면 그 사이 코골이가 빠지니 지금부터 기록할 수 있게
-                if (status.mode == MeasureMode.SCHEDULED) {
-                    Spacer(Modifier.height(if (compact) 22.dp else 44.dp))
-                    // 색을 꽉 채운 버튼(글자 길이만큼)
-                    com.goyo.app.ui.components.PrimaryButton(
-                        stringResource(R.string.measure_now_btn),
-                        vm::measureNow,
-                        Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max),
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.measure_now_hint), style = type.caption, color = GoyoColor.Text2)
-                }
             }
             Spacer(Modifier.weight(1f))
             HoldToStop(measuring, onStop = {

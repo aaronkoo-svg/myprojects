@@ -34,7 +34,8 @@ class NightController @Inject constructor(
         val stopped = if (NightPlanner.offerRestartAfterStop(plan, System.currentTimeMillis())) {
             dao.stoppedSessionOf(plan.bedAt.toEpochMilli(), plan.wakeAt.toEpochMilli())
         } else null
-        RecordingService.start(context, plan, stopped?.mode ?: s.mode, stopped?.id ?: 0L)
+        // 측정 방식은 하나: 취침 시각부터, 그 전에 코골이가 들리면 그때부터(서비스가 판단)
+        RecordingService.start(context, plan, MeasureMode.SCHEDULED, stopped?.id ?: 0L)
         return true
     }
 
@@ -48,6 +49,4 @@ class NightController @Inject constructor(
 
     fun stop() = RecordingService.stop(context)
 
-    /** 대기 중(정한 시간 방식)이면 지금부터 측정 */
-    fun measureNow() = RecordingService.measureNow(context)
 }

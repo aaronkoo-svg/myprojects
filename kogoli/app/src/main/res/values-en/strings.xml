@@ -121,7 +121,7 @@
     <string name="home_early_on">Start now</string>
     <string name="home_early_wait">Wait for reminder</string>
     <string name="home_early_title">%2$s until %1$s</string>
-    <string name="home_early_text">If you start now, the mic stays on and waits until then (nothing is saved).</string>
+    <string name="home_early_text">If you start now, it waits until then, and starts recording earlier if you fall asleep and snore.</string>
     <string name="home_early_text_reminder">You\'ll get a reminder around %1$s, so you can start then.</string>
     <string name="home_state_not_yet">Not started tonight</string>
     <string name="home_state_armed">On for tonight · Recording from %1$s</string>
@@ -248,7 +248,7 @@
     <string name="mic_no_audio">No sound from the microphone</string>
     <string name="mic_noisy">Mic OK · It\'s noisy</string>
     <string name="mic_quiet">Mic OK · It\'s quiet</string>
-    <string name="measure_standby_note">Just listening for now. Nothing is saved.\nYou can turn off the screen.</string>
+    <string name="measure_standby_note">Already listening. If you fall asleep and snore before bedtime, recording starts then.</string>
     <string name="measure_hold_dim">Hold to stop · Screen dims in 10 s</string>
     <string name="measure_hold">Hold to stop</string>
     <string name="measure_info_title">How it works</string>
@@ -328,8 +328,6 @@
         <item quantity="other">%1$d sec</item>
     </plurals>
     <string name="measure_waiting_from">Waiting · Starts at %1$s</string>
-    <string name="measure_now_btn">Start recording now</string>
-    <string name="measure_now_hint">Going to sleep early? Tap this</string>
     <string name="stop_short_title">Stopping now won\'t save tonight</string>
     <string name="stop_short_text">Nights shorter than 1 hour aren\'t saved. Stop measuring now?</string>
     <string name="stop_short_ok">Stop</string>

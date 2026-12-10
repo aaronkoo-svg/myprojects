@@ -121,7 +121,7 @@
     <string name="home_early_on">지금 켜 두기</string>
     <string name="home_early_wait">알림 기다리기</string>
     <string name="home_early_title">%1$s까지 %2$s 남았어요</string>
-    <string name="home_early_text">지금 켜면 그때까지 마이크를 켜 둔 채 기다려요(저장은 하지 않아요).</string>
+    <string name="home_early_text">지금 켜면 그때까지 기다리다가, 그 전에 잠들어 코골이가 들리면 바로 기록해요.</string>
     <string name="home_early_text_reminder">%1$s쯤 알림이 오니 그때 눌러도 돼요.</string>
     <string name="home_state_not_yet">오늘 밤 아직 안 켰어요</string>
     <string name="home_state_armed">오늘 밤 켜짐 · %1$s부터 기록</string>
@@ -246,7 +246,7 @@
     <string name="mic_no_audio">마이크 소리가 들어오지 않아요</string>
     <string name="mic_noisy">마이크 정상 · 주변이 시끄러워요</string>
     <string name="mic_quiet">마이크 정상 · 주변이 조용해요</string>
-    <string name="measure_standby_note">지금은 듣기만 하고 아무것도 저장하지 않아요.\n화면을 꺼도 괜찮아요.</string>
+    <string name="measure_standby_note">지금도 듣고 있어요. 취침 시각 전이라도 잠들어 코골이가 들리면 그때부터 기록해요.</string>
     <string name="measure_hold_dim">길게 눌러 종료 · 10초 뒤 화면이 어두워져요</string>
     <string name="measure_hold">길게 눌러 종료</string>
     <string name="measure_info_title">이렇게 측정해요</string>
@@ -323,8 +323,6 @@
         <item quantity="other">%1$d초</item>
     </plurals>
     <string name="measure_waiting_from">대기 중 · %1$s부터 측정</string>
-    <string name="measure_now_btn">지금부터 기록하기</string>
-    <string name="measure_now_hint">일찍 잠들 것 같으면 눌러 주세요</string>
     <string name="stop_short_title">지금 끄면 기록이 남지 않아요</string>
     <string name="stop_short_text">1시간 넘게 측정해야 기록돼요. 지금 측정을 끌까요?</string>
     <string name="stop_short_ok">끄기</string>

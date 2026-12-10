@@ -124,11 +124,6 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                 val resume = intent.getLongExtra(EXTRA_RESUME_SESSION, 0)
                 start(NightPlan(Instant.ofEpochMilli(bedAt), Instant.ofEpochMilli(wakeAt)), m, resume)
             }
-            ACTION_MEASURE_NOW -> lifecycleScope.launch(worker) {
-                if (plan != null && mode == MeasureMode.SCHEDULED && statusHolder.status.value.phase == MeasurePhase.STANDBY) {
-                    beginMeasuring(System.currentTimeMillis(), "대기 → 측정(지금부터 기록하기)")
-                }
-            }
             ACTION_STOP -> {
                 if (plan == null) stopSelf() else lifecycleScope.launch(worker) { finish(EndReason.USER_STOP) }
             }
@@ -217,7 +212,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                     interruptions = interruptionCount,
                     measureStartedAt = measuredFrom ?: it.measureStartedAt,
                     // 코골이가 들리면 방식에서 이미 측정이 시작된 밤이면 측정 상태로 이어서
-                    phase = if (measuredFrom != null && mode == MeasureMode.ON_SNORE) MeasurePhase.MEASURING else it.phase,
+                    phase = if (measuredFrom != null) MeasurePhase.MEASURING else it.phase,
                 )
             }
             if (measuredFrom == null && initial.measureStartedAt != null) dao.markMeasuring(sessionId, initial.measureStartedAt)
@@ -390,11 +385,12 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             val phase = statusHolder.status.value.phase
             when (o) {
                 is DetectorOutput.CandidateFinished -> {
-                    if (phase.isMeasuring || (mode == MeasureMode.ON_SNORE && phase == MeasurePhase.STANDBY)) clips.onCandidate(o.event)
+                    if (phase.isMeasuring || phase == MeasurePhase.STANDBY) clips.onCandidate(o.event)
                     noteDebug(o.event, confirmed = false)
                 }
                 is DetectorOutput.SectionStarted -> {
-                    if (mode == MeasureMode.ON_SNORE && phase == MeasurePhase.STANDBY) {
+                    // 대기 중(취침 시각 전)이라도 코골이 구간이 시작되면 일찍 잠든 것: 그때부터 측정
+                    if (phase == MeasurePhase.STANDBY) {
                         dao.markMeasuring(sessionId, o.atMs)
                         statusHolder.update { it.copy(measureStartedAt = it.measureStartedAt ?: o.atMs) }
                         log("대기 → 측정(첫 코골이 ${Formats.clock(o.atMs)})")
@@ -634,11 +630,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         private const val DEBUG_EVENTS = 12
         const val ACTION_START = "com.goyo.app.action.START"
         const val ACTION_STOP = "com.goyo.app.action.STOP"
-        const val ACTION_MEASURE_NOW = "com.goyo.app.action.MEASURE_NOW"
 
-        fun measureNow(context: Context) {
-            context.startService(Intent(context, RecordingService::class.java).setAction(ACTION_MEASURE_NOW))
-        }
         private const val EXTRA_BED_AT = "bed_at"
         private const val EXTRA_WAKE_AT = "wake_at"
         private const val EXTRA_MODE = "mode"

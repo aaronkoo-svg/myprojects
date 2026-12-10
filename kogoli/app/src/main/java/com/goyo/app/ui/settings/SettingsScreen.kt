@@ -71,7 +71,7 @@ import com.goyo.app.ui.theme.LocalGoyoType
 import com.goyo.detector.Sensitivity
 import java.time.DayOfWeek
 
-private enum class Dialog { BED, WAKE, MODE, REPEAT, SENSITIVITY, RETENTION, DELETE, HOW, PRIVACY, EXPORT }
+private enum class Dialog { BED, WAKE, REPEAT, SENSITIVITY, RETENTION, DELETE, HOW, PRIVACY, EXPORT }
 
 /** 07 설정 + 광고 제거 바텀 시트 */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,7 +101,6 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
         Text(stringResource(R.string.settings_title), style = type.screenTitle.copy(fontSize = type.screenTitle.fontSize * 1.3f), color = GoyoColor.Text)
         Section(stringResource(R.string.settings_section_measure))
         Item(stringResource(R.string.settings_times), com.goyo.app.util.Formats.range(settings.times.bed, settings.times.wake)) { dialog = Dialog.BED }
-        Item(stringResource(R.string.settings_mode), Labels.modeShort(context, settings.mode)) { dialog = Dialog.MODE }
         Item(stringResource(R.string.settings_repeat), Labels.repeat(context, settings.repeatDays)) { dialog = Dialog.REPEAT }
         Item(stringResource(R.string.settings_sensitivity), Labels.sensitivity(context, settings.sensitivity)) { dialog = Dialog.SENSITIVITY }
         Section(stringResource(R.string.settings_section_recording))
@@ -130,13 +129,6 @@ fun SettingsScreen(onOpenDebug: () -> Unit, vm: SettingsViewModel = hiltViewMode
     when (dialog) {
         Dialog.BED -> TimeDialog(stringResource(R.string.settings_bed_time), settings.times.bed, { vm.setBed(it); dialog = Dialog.WAKE }, { dialog = null })
         Dialog.WAKE -> TimeDialog(stringResource(R.string.settings_wake_time), settings.times.wake, { vm.setWake(it); dialog = null }, { dialog = null })
-        Dialog.MODE -> ChoiceDialog(
-            stringResource(R.string.settings_mode),
-            listOf(stringResource(R.string.mode_scheduled) to MeasureMode.SCHEDULED, stringResource(R.string.mode_on_snore) to MeasureMode.ON_SNORE),
-            settings.mode,
-            { vm.setMode(it); dialog = null },
-            { dialog = null },
-        )
         Dialog.RETENTION -> ChoiceDialog(
             stringResource(R.string.settings_retention),
             listOf(pluralStringResource(R.plurals.days_count, 3, 3) to 3, pluralStringResource(R.plurals.days_count, 7, 7) to 7, stringResource(R.string.settings_retention_none) to 0),
