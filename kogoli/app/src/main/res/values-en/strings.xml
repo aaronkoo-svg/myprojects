@@ -8,7 +8,7 @@
     <string name="notif_standby_title">Waiting to measure snoring</string>
     <string name="notif_standby_text">Starts at %1$s</string>
     <string name="notif_measuring_title">Measuring snoring</string>
-    <string name="notif_measuring_text">%1$s elapsed · %2$d times</string>
+    <string name="notif_measuring_text">%1$s elapsed · %2$d min snoring</string>
     <string name="notif_standby_text_on_snore">Starts when snoring is heard</string>
     <string name="notif_action_stop">Pause</string>
     <string name="notif_action_restart">Resume</string>
@@ -195,7 +195,7 @@
     <string name="gap_battery">Your phone\'s battery saver may have stopped the app.</string>
     <string name="gap_fix">Turn off battery optimization</string>
     <string name="sounds_title">Saved sounds</string>
-    <string name="sounds_text">Listen and mark whether each is snoring. Sounds marked as not snoring are removed from the score, and marked sounds can be sent as training data from Settings.</string>
+    <string name="sounds_text">We keep the loudest sound from each minute. Listen and mark whether each is snoring. Sounds marked as not snoring are removed from the score, and marked sounds can be sent as training data from Settings.</string>
     <string name="sounds_progress">%2$d of %1$d marked</string>
     <string name="sounds_yes">Snoring</string>
     <string name="sounds_no">Not snoring</string>

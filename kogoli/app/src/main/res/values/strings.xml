@@ -11,7 +11,7 @@
     <string name="notif_standby_title">코골이 측정 대기 중</string>
     <string name="notif_standby_text">%1$s부터 시작</string>
     <string name="notif_measuring_title">코골이 측정 중</string>
-    <string name="notif_measuring_text">%1$s 경과 · %2$d번</string>
+    <string name="notif_measuring_text">%1$s 경과 · 코골이 %2$d분</string>
     <string name="notif_standby_text_on_snore">코골이가 들리면 시작</string>
     <string name="notif_action_stop">멈추기</string>
     <string name="notif_action_restart">다시 시작</string>
@@ -194,7 +194,7 @@
     <string name="gap_battery">폰의 절전 기능이 앱을 멈췄을 수 있어요.</string>
     <string name="gap_fix">절전 예외 설정하기</string>
     <string name="sounds_title">저장된 소리</string>
-    <string name="sounds_text">들어 보고 코골이인지 표시해 주세요. 아니라고 표시한 소리는 점수에서 빠지고, 표시한 소리는 설정에서 학습 데이터로 보낼 수 있어요.</string>
+    <string name="sounds_text">1분마다 가장 큰 소리 하나씩 저장해요. 들어 보고 코골이인지 표시해 주세요. 아니라고 표시한 소리는 점수에서 빠지고, 표시한 소리는 설정에서 학습 데이터로 보낼 수 있어요.</string>
     <string name="sounds_progress">%1$d개 중 %2$d개 표시함</string>
     <string name="sounds_yes">코골이 맞아요</string>
     <string name="sounds_no">코골이 아니에요</string>

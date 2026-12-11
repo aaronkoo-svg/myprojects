@@ -65,6 +65,8 @@ data class MeasureStatus(
     val wakeAt: Long = 0,
     val measureStartedAt: Long? = null,
     val snoreCount: Int = 0,
+    /** 코골이가 있었던 1분 칸 수(리포트의 "코골이 ○분"과 같은 셈) */
+    val snoreMinutes: Int = 0,
     /** 최근 0.1초 음량(dBFS) */
     val levelDb: Float? = null,
     /** 배경 소음(dBFS). 아직 모르면 null */

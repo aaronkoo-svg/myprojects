@@ -112,6 +112,8 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     private var lastClosedGap: Pair<Long, Long>? = null // id, endAt
     private var interruptionCount = 0
     private var snoreCount = 0
+    /** 코골이가 걸친 1분 칸(측정 시작 기준) */
+    private val snoreSlots = HashSet<Long>()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -204,11 +206,17 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             }
             interruptionCount = dao.interruptionCount(sessionId)
             snoreCount = dao.eventCount(sessionId)
+            resumed.measureStartedAt?.let { base ->
+                dao.detailOnce(sessionId)?.events?.filter { !it.notSnore }?.forEach { ev ->
+                    snoreSlots += com.goyo.app.report.NightCalc.minuteSlots(base, ev.startAt, ev.endAt)
+                }
+            }
             val measuredFrom = resumed.measureStartedAt
             statusHolder.update {
                 it.copy(
                     sessionId = sessionId,
                     snoreCount = snoreCount,
+                    snoreMinutes = snoreSlots.size,
                     interruptions = interruptionCount,
                     measureStartedAt = measuredFrom ?: it.measureStartedAt,
                     // 코골이가 들리면 방식에서 이미 측정이 시작된 밤이면 측정 상태로 이어서
@@ -427,7 +435,9 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             ),
         )
         snoreCount++
-        statusHolder.update { it.copy(snoreCount = snoreCount) }
+        val base = statusHolder.status.value.measureStartedAt ?: e.startMs
+        snoreSlots += com.goyo.app.report.NightCalc.minuteSlots(base, e.startMs, e.endMs)
+        statusHolder.update { it.copy(snoreCount = snoreCount, snoreMinutes = snoreSlots.size) }
         clips.onConfirmed(e, id)
     }
 

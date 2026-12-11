@@ -199,7 +199,7 @@ fun MeasureScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StatBlock(Formats.elapsed(now - (status.measureStartedAt ?: now)), stringResource(R.string.measure_elapsed))
                     Box(Modifier.width(1.dp).height(48.dp).background(GoyoColor.BorderMuted))
-                    StatBlock(pluralStringResource(R.plurals.count_times, status.snoreCount, status.snoreCount), stringResource(R.string.measure_snores))
+                    StatBlock(pluralStringResource(R.plurals.minutes_only, status.snoreMinutes, status.snoreMinutes), stringResource(R.string.measure_snores))
                 }
                 Spacer(Modifier.height(28.dp))
                 LevelBars(status.levels.map { it.level to it.snore })

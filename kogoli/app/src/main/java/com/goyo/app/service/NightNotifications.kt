@@ -53,7 +53,7 @@ object NightNotifications {
             }
         } else {
             context.getString(R.string.notif_measuring_title) to
-                context.getString(R.string.notif_measuring_text, elapsed, status.snoreCount)
+                context.getString(R.string.notif_measuring_text, elapsed, status.snoreMinutes)
         }
         val b = NotificationCompat.Builder(context, CHANNEL_STATUS)
             .setSmallIcon(R.drawable.ic_stat_goyo)

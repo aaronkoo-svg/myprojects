@@ -63,6 +63,13 @@ data class NightSummary(
 
 object NightCalc {
 
+    /** 코골이 하나가 걸친 1분 칸들(측정 시작 기준). 측정 화면의 "코골이 ○분"도 같은 규칙으로 셈 */
+    fun minuteSlots(baseStartMs: Long, startMs: Long, endMs: Long): LongRange {
+        val first = (maxOf(startMs, baseStartMs) - baseStartMs) / 60_000
+        val last = (endMs - 1 - baseStartMs) / 60_000
+        return first..maxOf(first, last)
+    }
+
     /**
      * 코골이 분: 코골이가 걸친 1분 칸 수. 칸마다 가장 센 강도로 셉니다.
      * 예: 437분 중 약 10·중 20·강 8분 → 72점
@@ -82,9 +89,7 @@ object NightCalc {
         val inRange = events.filter { it.endMs > baseStartMs && it.startMs < baseEndMs }
         val perMinute = HashMap<Long, Intensity>()
         for (e in inRange) {
-            val first = (maxOf(e.startMs, baseStartMs) - baseStartMs) / 60_000
-            val last = (minOf(e.endMs, baseEndMs) - 1 - baseStartMs) / 60_000
-            for (m in first..maxOf(first, last)) {
+            for (m in minuteSlots(baseStartMs, e.startMs, minOf(e.endMs, baseEndMs))) {
                 val prev = perMinute[m]
                 if (prev == null || e.intensity > prev) perMinute[m] = e.intensity
             }

@@ -205,7 +205,7 @@ class ScreenshotTest {
         status.set(
             MeasureStatus(
                 phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000,
-                measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f,
+                measureStartedAt = now - 72 * 60_000, snoreCount = 4, snoreMinutes = 3, backgroundDb = -62f,
                 levels = List(32) { i -> LevelBar(if (i in 8..12 || i in 22..26) 0.5f + (i % 3) * 0.2f else 0.08f, i in 8..12 || i in 22..26) },
             ),
         )
@@ -269,7 +269,7 @@ class ScreenshotTest {
         status.set(
             MeasureStatus(
                 phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000,
-                measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f,
+                measureStartedAt = now - 72 * 60_000, snoreCount = 4, snoreMinutes = 3, backgroundDb = -62f,
                 levels = List(32) { i -> LevelBar(if (i in 8..12 || i in 22..26) 0.5f + (i % 3) * 0.2f else 0.08f, i in 8..12 || i in 22..26) },
             ),
         )
@@ -318,7 +318,7 @@ class ScreenshotTest {
         status.set(
             MeasureStatus(
                 phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 600_000, wakeAt = now + 1_200_000, measureStartedAt = now - 600_000,
-                snoreCount = 7, backgroundDb = -62f, audioSource = "UNPROCESSED",
+                snoreCount = 7, snoreMinutes = 5, backgroundDb = -62f, audioSource = "UNPROCESSED",
                 debug = com.goyo.app.service.DetectionDebug(
                     windows = windows, total = 1250, classified = 410, filtered = 23, candidates = 11, confirmed = 7, inSection = true,
                     recent = listOf(
@@ -493,7 +493,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "ko-w320dp-h568dp-xhdpi")
     fun sizeSMeasuring() {
         val now = System.currentTimeMillis()
-        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
+        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, snoreMinutes = 3, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
         shoot("size-s-measuring") { MeasureScreen(onFinished = {}) }
     }
 
@@ -544,7 +544,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "ko-w360dp-h640dp-xhdpi")
     fun sizeMMeasuring() {
         val now = System.currentTimeMillis()
-        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
+        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, snoreMinutes = 3, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
         shoot("size-m-measuring") { MeasureScreen(onFinished = {}) }
     }
 
@@ -597,7 +597,7 @@ class ScreenshotTest {
     fun sizeFontMeasuring() {
         org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
         val now = System.currentTimeMillis()
-        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
+        status.set(MeasureStatus(phase = MeasurePhase.SNORING, sessionId = 1, bedAt = now - 72 * 60_000, wakeAt = now + 6 * 3_600_000, measureStartedAt = now - 72 * 60_000, snoreCount = 4, snoreMinutes = 3, backgroundDb = -62f, levels = List(32) { i -> LevelBar(if (i in 8..12) 0.6f else 0.08f, i in 8..12) }))
         shoot("size-f-measuring") { MeasureScreen(onFinished = {}) }
     }
 
