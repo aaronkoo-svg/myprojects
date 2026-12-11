@@ -53,8 +53,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloat
-import com.goyo.app.ui.components.ArtShape
-import com.goyo.app.ui.components.drawHalftone
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -192,7 +190,7 @@ fun MeasureScreen(
                 },
                 measuring = measuring,
                 scale = ringScale,
-                breathStyle = BreathStyle.HALFTONE,
+                breathStyle = BreathStyle.RING,
                 // 어두워진 뒤에는 멈춤(밤새 그리느라 배터리를 쓰지 않게)
                 breath = if (dimmed) ({ 0f }) else rememberBreath().let { st -> { st.value } },
             )
@@ -272,8 +270,8 @@ fun MeasureScreen(
 /** 초를 보여 주는 방식: 숫자 / 점 하나가 돈다 / 점이 차오른다 */
 internal enum class SecondsStyle { TEXT, HAND, FILL }
 
-/** 숨 쉬는 효과: 없음 / 시계 뒤 망점 원 */
-internal enum class BreathStyle { NONE, HALFTONE }
+/** 숨 쉬는 효과: 없음 / 바깥 점 60개가 숨 쉬듯 밝아졌다 어두워짐 */
+internal enum class BreathStyle { NONE, RING }
 
 /** 숨 한 번 10초: 들숨 4초 동안 0→1, 날숨 6초 동안 1→0 */
 @Composable
@@ -315,14 +313,9 @@ private fun ClockRingContent(clock: String, second: Int, caption: String, measur
             val outer = size.minDimension / 2 - 4.dp.toPx()
             // 그리는 단계에서만 읽어서, 숨 쉬는 동안 화면 전체를 다시 만들지 않음
             val b = breath()
-            val dotColor = baseDot
-            val dimDot = baseDot.copy(alpha = 0.28f)
-            if (breathStyle == BreathStyle.HALFTONE) {
-                // 들숨에 커지고 날숨에 작아지는 옅은 망점 원(앱의 망점 그림과 같은 규칙)
-                val r = (outer - 22.dp.toPx()) * (0.62f + 0.26f * b)
-                val tint = baseDot.copy(alpha = 0.12f + 0.18f * b)
-                drawHalftone(ArtShape.DISC, androidx.compose.ui.geometry.Rect(c, r), dotColor = tint, bodyColor = Color.Transparent)
-            }
+            val ringAlpha = if (breathStyle == BreathStyle.RING) 0.35f + 0.65f * b else 1f
+            val dotColor = baseDot.copy(alpha = ringAlpha)
+            val dimDot = baseDot.copy(alpha = 0.28f * ringAlpha)
             // 바깥 점 60개 = 1분. 12시 방향이 0초
             val n = 60
             for (i in 0 until n) {
