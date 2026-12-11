@@ -176,7 +176,7 @@ class ScreenshotTest {
         shoot("02b-home-no-reminder", waitForText = "이번 주") { HomeScreen({}, {}, {}) }
     }
 
-    /** 숨 쉬는 효과 시안: 10초(들숨 4·날숨 6) 한 번을 0.4초 간격 프레임으로 */
+    /** 숨 쉬는 효과(시계 뒤 망점 원): 10초(들숨 4·날숨 6) 한 번을 0.4초 간격 프레임으로 */
     @Test fun breathFrames() {
         compose.mainClock.autoAdvance = false
         val frameState = androidx.compose.runtime.mutableIntStateOf(0)
@@ -186,11 +186,11 @@ class ScreenshotTest {
                 val t = frameState.intValue * 0.4f
                 val b = if (t < 4f) (1 - kotlin.math.cos(Math.PI * t / 4)).toFloat() / 2 else (1 + kotlin.math.cos(Math.PI * (t - 4) / 6)).toFloat() / 2
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(320.dp).background(com.goyo.app.ui.theme.GoyoColor.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                    com.goyo.app.ui.measure.ClockRing("23:48", second = (12 + t.toInt()) % 60, caption = "기상 07:00", measuring = true, breathStyle = whichState.value, breath = b)
+                    com.goyo.app.ui.measure.ClockRing("23:48", second = (12 + t.toInt()) % 60, caption = "기상 07:00", measuring = true, breathStyle = whichState.value, breath = { b })
                 }
             }
         }
-        for (style in listOf(com.goyo.app.ui.measure.BreathStyle.HALFTONE, com.goyo.app.ui.measure.BreathStyle.RING)) {
+        for (style in listOf(com.goyo.app.ui.measure.BreathStyle.HALFTONE)) {
             whichState.value = style
             for (f in 0 until 25) {
                 frameState.intValue = f

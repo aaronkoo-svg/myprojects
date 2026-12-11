@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloat
 import com.goyo.app.ui.components.ArtShape
 import com.goyo.app.ui.components.drawHalftone
 import androidx.compose.ui.graphics.StrokeCap
@@ -191,6 +192,9 @@ fun MeasureScreen(
                 },
                 measuring = measuring,
                 scale = ringScale,
+                breathStyle = BreathStyle.HALFTONE,
+                // 어두워진 뒤에는 멈춤(밤새 그리느라 배터리를 쓰지 않게)
+                breath = if (dimmed) ({ 0f }) else rememberBreath().let { st -> { st.value } },
             )
             Spacer(Modifier.height(if (compact) 18.dp else 36.dp))
             if (measuring) {
@@ -268,13 +272,29 @@ fun MeasureScreen(
 /** 초를 보여 주는 방식: 숫자 / 점 하나가 돈다 / 점이 차오른다 */
 internal enum class SecondsStyle { TEXT, HAND, FILL }
 
-/** 숨 쉬는 효과(시안 비교용): 없음 / 시계 뒤 망점 원 / 바깥 점 밝기 */
-internal enum class BreathStyle { NONE, HALFTONE, RING }
+/** 숨 쉬는 효과: 없음 / 시계 뒤 망점 원 */
+internal enum class BreathStyle { NONE, HALFTONE }
+
+/** 숨 한 번 10초: 들숨 4초 동안 0→1, 날숨 6초 동안 1→0 */
+@Composable
+private fun rememberBreath(): androidx.compose.runtime.State<Float> =
+    androidx.compose.animation.core.rememberInfiniteTransition(label = "breath").animateFloat(
+        initialValue = 0f,
+        targetValue = 0f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.keyframes {
+                durationMillis = 10_000
+                0f at 0 using androidx.compose.animation.core.FastOutSlowInEasing
+                1f at 4_000 using androidx.compose.animation.core.FastOutSlowInEasing
+            },
+        ),
+        label = "breath",
+    )
 
 @Composable
 internal fun ClockRing(
     clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle = SecondsStyle.FILL, scale: Float = 1f,
-    breathStyle: BreathStyle = BreathStyle.NONE, breath: Float = 0f,
+    breathStyle: BreathStyle = BreathStyle.NONE, breath: () -> Float = { 0f },
 ) {
     // 짧은 화면에서는 그림 전체(점·글자)를 같이 줄임
     Box(Modifier.size(260.dp * scale), contentAlignment = Alignment.Center) {
@@ -285,20 +305,22 @@ internal fun ClockRing(
 }
 
 @Composable
-private fun ClockRingContent(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle, breathStyle: BreathStyle, breath: Float) {
+private fun ClockRingContent(clock: String, second: Int, caption: String, measuring: Boolean, style: SecondsStyle, breathStyle: BreathStyle, breath: () -> Float) {
     val type = LocalGoyoType.current
-    val ringAlpha = if (breathStyle == BreathStyle.RING) 0.3f + 0.7f * breath else 1f
-    val dotColor = (if (measuring) GoyoColor.Accent else GoyoColor.Text2).let { it.copy(alpha = it.alpha * ringAlpha) }
-    val dimDot = dotColor.copy(alpha = 0.28f * ringAlpha)
+    val baseDot = if (measuring) GoyoColor.Accent else GoyoColor.Text2
     val ringColor = if (measuring) GoyoColor.Accent35 else GoyoColor.Divider
     Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val c = center
             val outer = size.minDimension / 2 - 4.dp.toPx()
+            // 그리는 단계에서만 읽어서, 숨 쉬는 동안 화면 전체를 다시 만들지 않음
+            val b = breath()
+            val dotColor = baseDot
+            val dimDot = baseDot.copy(alpha = 0.28f)
             if (breathStyle == BreathStyle.HALFTONE) {
                 // 들숨에 커지고 날숨에 작아지는 옅은 망점 원(앱의 망점 그림과 같은 규칙)
-                val r = (outer - 22.dp.toPx()) * (0.72f + 0.28f * breath)
-                val tint = (if (measuring) GoyoColor.Accent else GoyoColor.Text2).copy(alpha = 0.16f + 0.2f * breath)
+                val r = (outer - 22.dp.toPx()) * (0.62f + 0.26f * b)
+                val tint = baseDot.copy(alpha = 0.12f + 0.18f * b)
                 drawHalftone(ArtShape.DISC, androidx.compose.ui.geometry.Rect(c, r), dotColor = tint, bodyColor = Color.Transparent)
             }
             // 바깥 점 60개 = 1분. 12시 방향이 0초
