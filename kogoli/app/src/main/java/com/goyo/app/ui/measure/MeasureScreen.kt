@@ -83,7 +83,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val HOLD_MS = 1_500
-private const val DIM_AFTER_MS = 10_000L
+private const val DIM_AFTER_MS = 30_000L
 private val StandbyText = Color(0xFFDDDDDD)
 
 /** 03 측정 화면, 03a 대기 화면. 화면 켜짐을 유지하지 않고 10초 뒤 어둡게 */
@@ -273,7 +273,7 @@ internal enum class SecondsStyle { TEXT, HAND, FILL }
 /** 숨 쉬는 효과: 없음 / 바깥 점 60개가 숨 쉬듯 밝아졌다 어두워짐 */
 internal enum class BreathStyle { NONE, RING }
 
-/** 숨 한 번 10초: 들숨 4초 동안 0→1, 날숨 6초 동안 1→0 */
+/** 숨 한 번 8초: 들숨 3.2초 동안 0→1, 날숨 4.8초 동안 1→0 */
 @Composable
 private fun rememberBreath(): androidx.compose.runtime.State<Float> =
     androidx.compose.animation.core.rememberInfiniteTransition(label = "breath").animateFloat(
@@ -281,9 +281,9 @@ private fun rememberBreath(): androidx.compose.runtime.State<Float> =
         targetValue = 0f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
             androidx.compose.animation.core.keyframes {
-                durationMillis = 10_000
+                durationMillis = 8_000
                 0f at 0 using androidx.compose.animation.core.FastOutSlowInEasing
-                1f at 4_000 using androidx.compose.animation.core.FastOutSlowInEasing
+                1f at 3_200 using androidx.compose.animation.core.FastOutSlowInEasing
             },
         ),
         label = "breath",
@@ -329,7 +329,8 @@ private fun ClockRingContent(clock: String, second: Int, caption: String, measur
                         drawCircle(if (i <= second) dotColor else dimDot, if (i == second) 3.4.dp.toPx() else 2.2.dp.toPx(), p)
                 }
             }
-            drawCircle(ringColor, outer - 22.dp.toPx(), c, style = Stroke(1.dp.toPx()))
+            // 안쪽 원도 같이 숨 쉼
+            drawCircle(ringColor.copy(alpha = ringColor.alpha * ringAlpha), outer - 22.dp.toPx(), c, style = Stroke(1.dp.toPx()))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val clockColor = if (measuring) GoyoColor.Accent else StandbyText

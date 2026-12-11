@@ -248,7 +248,7 @@
     <string name="mic_noisy">Mic OK · It\'s noisy</string>
     <string name="mic_quiet">Mic OK · It\'s quiet</string>
     <string name="measure_standby_note">Already listening. If you fall asleep and snore before bedtime, recording starts then.</string>
-    <string name="measure_hold_dim">Hold to stop · Screen dims in 10 s</string>
+    <string name="measure_hold_dim">Hold to stop · Screen dims in 30 s</string>
     <string name="measure_hold">Hold to stop</string>
     <string name="measure_info_title">How it works</string>
     <string name="measure_info_text">Your phone listens and records only snoring. Other sounds and speech are never saved.\n\nMeasuring continues with the screen off and ends at your wake time. Keep it plugged in so it doesn\'t stop.</string>

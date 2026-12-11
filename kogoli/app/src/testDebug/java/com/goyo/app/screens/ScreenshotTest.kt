@@ -184,7 +184,7 @@ class ScreenshotTest {
         compose.setContent {
             GoyoTheme {
                 val t = frameState.intValue * 0.4f
-                val b = if (t < 4f) (1 - kotlin.math.cos(Math.PI * t / 4)).toFloat() / 2 else (1 + kotlin.math.cos(Math.PI * (t - 4) / 6)).toFloat() / 2
+                val b = if (t < 3.2f) (1 - kotlin.math.cos(Math.PI * t / 3.2)).toFloat() / 2 else (1 + kotlin.math.cos(Math.PI * (t - 3.2) / 4.8)).toFloat() / 2
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.size(320.dp).background(com.goyo.app.ui.theme.GoyoColor.Black), contentAlignment = androidx.compose.ui.Alignment.Center) {
                     com.goyo.app.ui.measure.ClockRing("23:48", second = (12 + t.toInt()) % 60, caption = "기상 07:00", measuring = true, breathStyle = whichState.value, breath = { b })
                 }
@@ -192,7 +192,7 @@ class ScreenshotTest {
         }
         for (style in listOf(com.goyo.app.ui.measure.BreathStyle.RING)) {
             whichState.value = style
-            for (f in 0 until 25) {
+            for (f in 0 until 20) {
                 frameState.intValue = f
                 compose.mainClock.advanceTimeBy(100)
                 compose.onRoot().captureRoboImage("$out/breath/${style.name.lowercase()}-%02d.png".format(f))

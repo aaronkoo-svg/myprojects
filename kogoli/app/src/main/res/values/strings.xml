@@ -246,7 +246,7 @@
     <string name="mic_noisy">마이크 정상 · 주변이 시끄러워요</string>
     <string name="mic_quiet">마이크 정상 · 주변이 조용해요</string>
     <string name="measure_standby_note">지금도 듣고 있어요. 취침 시각 전이라도 잠들어 코골이가 들리면 그때부터 기록해요.</string>
-    <string name="measure_hold_dim">길게 눌러 종료 · 10초 뒤 화면이 어두워져요</string>
+    <string name="measure_hold_dim">길게 눌러 종료 · 30초 뒤 화면이 어두워져요</string>
     <string name="measure_hold">길게 눌러 종료</string>
     <string name="measure_info_title">이렇게 측정해요</string>
     <string name="measure_info_text">폰 안에서 소리를 듣고 코골이만 골라 기록해요. 다른 소리와 말소리는 저장하지 않아요.\n\n화면을 꺼도 측정은 계속되고, 기상 시각에 자동으로 끝나요. 충전기에 연결해 두면 끊기지 않아요.</string>
