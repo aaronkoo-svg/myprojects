@@ -31,8 +31,11 @@ class NightController @Inject constructor(
         if (s.times.bed == s.times.wake) return false
         val plan = NightPlanner.plan(ZonedDateTime.now(), s.times.bed, s.times.wake)
         // 측정 시간 안에 멈췄다가 다시 켜면 같은 밤으로 이어서 기록(기록이 둘로 나뉘지 않게)
+        // 단, 멈춘 조각이 1시간보다 짧으면("기록되지 않아요"라고 알린 측정) 잇지 않고 새로 시작
+        // (잠깐 켰다 끈 뒤 몇 시간 지나 다시 켜면 그 사이가 통째로 끊김이 되던 문제)
         val stopped = if (NightPlanner.offerRestartAfterStop(plan, System.currentTimeMillis())) {
             dao.stoppedSessionOf(plan.bedAt.toEpochMilli(), plan.wakeAt.toEpochMilli())
+                ?.takeIf { s -> dao.detailOnce(s.id)?.let { !com.goyo.app.data.NightRepository.toNight(it).summary.tooShort } == true }
         } else null
         // 측정 방식은 하나: 취침 시각부터, 그 전에 코골이가 들리면 그때부터(서비스가 판단)
         RecordingService.start(context, plan, MeasureMode.SCHEDULED, stopped?.id ?: 0L)

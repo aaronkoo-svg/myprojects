@@ -571,7 +571,8 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             // 1시간보다 짧은 밤은 기록에 남기지 않으니 아침 알림도 보내지 않습니다
             EndReason.WAKE_TIME -> if (night != null && !short) NightNotifications.postMorning(this, night)
             EndReason.USER_STOP -> plan?.let { p ->
-                if (NightPlanner.offerRestartAfterStop(p, wall)) NightNotifications.postStopped(this, sessionId, p, mode)
+                // 1시간보다 짧은 조각은 다시 켜도 잇지 않으니 "이어서 기록해요" 알림도 없음
+                if (!short && NightPlanner.offerRestartAfterStop(p, wall)) NightNotifications.postStopped(this, sessionId, p, mode)
             }
             else -> Unit
         }
