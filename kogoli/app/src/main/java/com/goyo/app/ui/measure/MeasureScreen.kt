@@ -344,7 +344,13 @@ private fun ClockRingContent(clock: String, second: Int, caption: String, measur
                     )
                 }
             } else {
-                Text(clock, style = type.measureClock, color = clockColor)
+                // 가운데 시각도 바깥 점과 같이 숨 쉼(그리는 단계에서만 읽어 다시 만들지 않음). 읽히게 40% 아래로는 안 내려감
+                Text(
+                    clock,
+                    style = type.measureClock,
+                    color = clockColor,
+                    modifier = if (breathStyle == BreathStyle.RING) Modifier.graphicsLayer { alpha = 0.4f + 0.6f * breath() } else Modifier,
+                )
             }
             Text(caption, style = type.body.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = GoyoColor.Text2)
         }
