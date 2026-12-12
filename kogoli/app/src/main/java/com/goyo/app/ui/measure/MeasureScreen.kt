@@ -11,7 +11,6 @@ import com.goyo.app.R
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -38,7 +37,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -55,7 +53,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -83,7 +80,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private const val HOLD_MS = 1_500
-private const val DIM_AFTER_MS = 30_000L
 private val StandbyText = Color(0xFFDDDDDD)
 
 /** 03 측정 화면, 03a 대기 화면. 화면 켜짐을 유지하지 않고 10초 뒤 어둡게 */
@@ -97,7 +93,6 @@ fun MeasureScreen(
     val status by vm.status.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showInfo by remember { mutableStateOf(false) }
     var confirmShortStop by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -118,22 +113,6 @@ fun MeasureScreen(
         }
         if (status.phase == MeasurePhase.IDLE) onFinished(null)
     }
-    val dimmed = now - lastTouch > DIM_AFTER_MS
-    val activity = context.findActivity()
-    DisposableEffect(dimmed) {
-        activity?.window?.let { w ->
-            val lp = w.attributes
-            lp.screenBrightness = if (dimmed) 0.01f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-            w.attributes = lp
-        }
-        onDispose {
-            activity?.window?.let { w ->
-                val lp = w.attributes
-                lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                w.attributes = lp
-            }
-        }
-    }
 
     val measuring = status.phase.isMeasuring
     val accent = if (measuring) GoyoColor.Accent else GoyoColor.Text2
@@ -141,13 +120,7 @@ fun MeasureScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(GoyoColor.Black)
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    awaitFirstDown(pass = PointerEventPass.Initial, requireUnconsumed = false)
-                    lastTouch = System.currentTimeMillis()
-                }
-            },
+            .background(GoyoColor.Black),
     ) {
         // 세로로 짧은 폰: 원을 줄이고, 그래도 넘치면 스크롤(종료 버튼이 잘리지 않게)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -191,8 +164,8 @@ fun MeasureScreen(
                 measuring = measuring,
                 scale = ringScale,
                 breathStyle = BreathStyle.RING,
-                // 어두워진 뒤에는 멈춤(밤새 그리느라 배터리를 쓰지 않게)
-                breath = if (dimmed) ({ 0f }) else rememberBreath().let { st -> { st.value } },
+                // 화면 꺼짐은 기기 설정을 따름(앱이 따로 어둡게 하지 않음). 꺼지면 그리기도 멈춤
+                breath = rememberBreath().let { st -> { st.value } },
             )
             Spacer(Modifier.height(if (compact) 18.dp else 36.dp))
             if (measuring) {
@@ -229,14 +202,13 @@ fun MeasureScreen(
             })
             Spacer(Modifier.height(10.dp))
             Text(
-                if (measuring) stringResource(R.string.measure_hold_dim) else stringResource(R.string.measure_hold),
+                stringResource(R.string.measure_hold),
                 style = type.caption,
                 color = GoyoColor.Text2,
             )
             Spacer(Modifier.height(16.dp))
         }
         }
-        if (dimmed) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)))
     }
 
     if (confirmShortStop) {
