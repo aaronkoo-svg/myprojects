@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Goyo</string>
-    <string name="splash_tagline">Snoring, recorded by AI</string>
+    <string name="splash_tagline">Picks out just the snoring</string>
     <string name="channel_status">Measuring status</string>
     <string name="channel_result">Results</string>
     <string name="channel_bedtime">Bedtime reminder</string>

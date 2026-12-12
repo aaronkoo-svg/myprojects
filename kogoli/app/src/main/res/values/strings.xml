@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">고요</string>
-    <string name="splash_tagline">AI가 기록하는 코골이</string>
+    <string name="splash_tagline">코골이만 쏙쏙 뽑아 기록해요</string>
 
     <string name="channel_status">측정 상태</string>
     <string name="channel_result">측정 결과</string>

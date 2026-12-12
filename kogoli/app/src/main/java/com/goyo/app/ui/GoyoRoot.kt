@@ -143,7 +143,7 @@ fun GoyoRoot(
 
     // 스플래시 → 온보딩 또는 홈
     LaunchedEffect(Unit) {
-        delay(700)
+        delay(1_200)
         val done = host.onboardingDone()
         nav.navigate(if (done) Routes.TONIGHT else Routes.ONBOARDING) { popUpTo(Routes.SPLASH) { inclusive = true } }
         ready = true
