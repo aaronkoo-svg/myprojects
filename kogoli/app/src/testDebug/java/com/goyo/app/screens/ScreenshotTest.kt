@@ -231,6 +231,11 @@ class ScreenshotTest {
         shoot("05a-report-interrupted", waitForText = "끊겼어요") { ReportFor(interruptedId) }
     }
 
+    @Test fun historyFew() {
+        seed(nights = 4)
+        shoot("06b-history-few", waitForText = "평균") { HistoryScreen(onOpenReport = {}) }
+    }
+
     @Test fun history() {
         seed()
         shoot("06-history", waitForText = "평균") { HistoryScreen(onOpenReport = {}) }

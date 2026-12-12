@@ -98,9 +98,13 @@ fun HistoryScreen(onOpenReport: (Long) -> Unit, vm: HistoryViewModel = hiltViewM
         Spacer(Modifier.height(20.dp))
         ScoreBars(u.nights, u.average ?: 0, u.best)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(Labels.dateShort(u.nights.first().date), style = type.caption, color = GoyoColor.Text2)
-            Text(Labels.dateShort(u.nights.last().date), style = type.caption, color = GoyoColor.Text2)
+        // 날짜는 첫 막대와 마지막 막대 아래에(밤이 7개보다 적으면 막대가 왼쪽에만 있어서 오른쪽 끝에 두면 엉뚱해 보임)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val slot = maxWidth / maxOf(u.nights.size, 7)
+            Row(Modifier.width(maxOf(slot * u.nights.size, minOf(160.dp, maxWidth))), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(Labels.dateShort(u.nights.first().date), style = type.caption, color = GoyoColor.Text2)
+                if (u.nights.size > 1) Text(Labels.dateShort(u.nights.last().date), style = type.caption, color = GoyoColor.Text2)
+            }
         }
         Spacer(Modifier.height(20.dp))
         Divider(GoyoColor.Accent35.copy(alpha = 0.3f))
