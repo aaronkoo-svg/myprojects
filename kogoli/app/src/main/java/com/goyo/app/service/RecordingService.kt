@@ -77,7 +77,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
     /** 서비스 루프·감지·종료 처리를 한 줄로 세워 경쟁을 없앱니다. */
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "goyo-night") }.asCoroutineDispatcher()
 
-    private var plan: NightPlan? = null
+    @Volatile private var plan: NightPlan? = null
     private var mode = MeasureMode.SCHEDULED
     private var sessionId: Long = 0
     private var logName: String = ""
@@ -128,6 +128,11 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             }
             ACTION_STOP -> {
                 if (plan == null) stopSelf() else lifecycleScope.launch(worker) { finish(EndReason.USER_STOP) }
+            }
+            ACTION_UPDATE_TIMES -> {
+                val bedAt = intent.getLongExtra(EXTRA_BED_AT, 0)
+                val wakeAt = intent.getLongExtra(EXTRA_WAKE_AT, 0)
+                if (plan == null) stopSelf() else if (bedAt < wakeAt) updatePlan(NightPlan(Instant.ofEpochMilli(bedAt), Instant.ofEpochMilli(wakeAt)))
             }
             else -> if (plan == null) stopSelf()
         }
@@ -180,7 +185,20 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         loopJob = lifecycleScope.launch(worker) { run(newPlan, initial, resumeSessionId) }
     }
 
-    private suspend fun run(plan: NightPlan, initial: MeasureStatus, resumeSessionId: Long) {
+    /** 켜 둔 채 취침·기상 시간을 바꾸면: 대기→측정 시각, 자동 종료 시각, 화면·알림을 새 시간으로 */
+    private fun updatePlan(newPlan: NightPlan) {
+        plan = newPlan
+        val now = System.currentTimeMillis()
+        statusHolder.update { it.copy(bedAt = newPlan.bedAt.toEpochMilli(), wakeAt = newPlan.wakeAt.toEpochMilli()) }
+        wakeLock?.acquire((newPlan.wakeAt.toEpochMilli() - now).coerceAtLeast(0) + NightConfig.WAKELOCK_MARGIN_MS)
+        lifecycleScope.launch(worker) {
+            if (sessionId != 0L) dao.updateTimes(sessionId, newPlan.bedAt.toEpochMilli(), newPlan.wakeAt.toEpochMilli())
+            log("측정 시간 바뀜: ${Formats.range(newPlan.bedAt.toEpochMilli(), newPlan.wakeAt.toEpochMilli())}")
+        }
+        notifyOngoing(now)
+    }
+
+    private suspend fun run(startPlan: NightPlan, initial: MeasureStatus, resumeSessionId: Long) {
         val now = System.currentTimeMillis()
         val st = settings.current()
         retentionDays = st.retentionDays
@@ -293,7 +311,8 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
             }
             gaps.onTick(elapsed)?.let { start -> openGap(toWall(start, wall, elapsed)) }
 
-            // 상태 전환(벽시계 기준이라 잠든 사이 시계가 바뀌어도 따라감)
+            // 상태 전환(벽시계 기준이라 잠든 사이 시계가 바뀌어도 따라감). 켜 둔 채 시간을 바꾸면 새 계획을 따름
+            val plan = this.plan ?: startPlan
             if (wall >= plan.wakeAt.toEpochMilli()) {
                 finish(EndReason.WAKE_TIME)
                 return
@@ -641,6 +660,7 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
         private const val DEBUG_EVENTS = 12
         const val ACTION_START = "com.goyo.app.action.START"
         const val ACTION_STOP = "com.goyo.app.action.STOP"
+        const val ACTION_UPDATE_TIMES = "com.goyo.app.action.UPDATE_TIMES"
 
         private const val EXTRA_BED_AT = "bed_at"
         private const val EXTRA_WAKE_AT = "wake_at"
@@ -656,6 +676,16 @@ class RecordingService : LifecycleService(), AudioCapture.Listener {
                 .putExtra(EXTRA_MODE, mode.name)
                 .putExtra(EXTRA_RESUME_SESSION, resumeSessionId)
             ContextCompat.startForegroundService(context, intent)
+        }
+
+        /** 켜져 있을 때만 새 측정 시간을 알립니다(꺼져 있으면 서비스가 바로 멈춤) */
+        fun updateTimes(context: Context, plan: NightPlan) {
+            context.startService(
+                Intent(context, RecordingService::class.java)
+                    .setAction(ACTION_UPDATE_TIMES)
+                    .putExtra(EXTRA_BED_AT, plan.bedAt.toEpochMilli())
+                    .putExtra(EXTRA_WAKE_AT, plan.wakeAt.toEpochMilli()),
+            )
         }
 
         fun stop(context: Context) {

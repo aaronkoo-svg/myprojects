@@ -18,6 +18,9 @@ interface SessionDao {
     @Query("UPDATE session SET audioSource = :source WHERE id = :id")
     suspend fun setAudioSource(id: Long, source: String)
 
+    @Query("UPDATE session SET bedAt = :bedAt, wakeAt = :wakeAt WHERE id = :id")
+    suspend fun updateTimes(id: Long, bedAt: Long, wakeAt: Long)
+
     @Query("UPDATE session SET lastHeartbeatAt = :at WHERE id = :id")
     suspend fun heartbeat(id: Long, at: Long)
 
